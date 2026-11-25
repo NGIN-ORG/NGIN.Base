@@ -24,8 +24,8 @@ namespace NGIN::IO::detail
         NGIN::Async::AsyncFault fault;
     };
 
-    // Native backends publish after their final buffer access. Both the common
-    // runtime completion and the selected continuation path are reserved first.
+    // Native backends publish after their final buffer access. Runtime admission and the
+    // selected continuation are reserved before submitting the request.
     class NativeFileAwaiter final
     {
     public:
@@ -54,17 +54,14 @@ namespace NGIN::IO::detail
                 return false;
             }
             state->delivery = std::move(*delivery);
-            state->executor = m_executor;
-            state->awaiting = awaiting;
-            auto common     = RuntimeAccess::ReserveOperation(m_driver.GetRuntime(),
-                                                              NGIN::Execution::WorkItem([state] { state->Deliver(); }));
-            if (!common)
+            auto operationLease = RuntimeAccess::ReserveOperation(m_driver.GetRuntime(), NGIN::Execution::WorkItem([] {}));
+            if (!operationLease)
             {
                 state->delivery.Reset();
-                state->result.fault = SchedulingFault(common.error());
+                state->result.fault = SchedulingFault(operationLease.error());
                 return false;
             }
-            state->common        = std::move(*common);
+            state->operationLease = std::move(*operationLease);
             m_request.userData   = state.get();
             m_request.completion = +[](void* raw, NativeFileCompletion completed) noexcept {
                 static_cast<State*>(raw)->Complete(std::move(completed));
@@ -93,12 +90,10 @@ namespace NGIN::IO::detail
                 return cancellation.IsCancellationRequested() ? cancellation.GetStopReason() : NGIN::Async::StopReason::RuntimeShutdown;
             }
 
-            NGIN::Execution::ExecutorRef           executor;
-            std::coroutine_handle<>                awaiting;
             FileSystemDriver*                      driver {};
             NGIN::Async::CancellationToken         cancellation;
             NGIN::Execution::CompletionReservation delivery;
-            NGIN::Execution::CompletionReservation common;
+            NGIN::Execution::CompletionReservation operationLease;
             std::atomic<bool>                      done {false};
             NativeOperationCompletion              result;
 
@@ -112,21 +107,17 @@ namespace NGIN::IO::detail
                 result.value      = completed.value;
                 result.systemCode = completed.systemCode;
                 result.fault      = std::move(completed.fault);
-                common.Dispatch();
-            }
-            void Deliver() noexcept
-            {
                 if (result.status == NativeOperationCompletion::Status::Completed &&
                     (cancellation.IsCancellationRequested() || driver->IsStopping()))
                 {
                     result.status     = NativeOperationCompletion::Status::Canceled;
                     result.stopReason = CancellationReason();
                 }
-                driver                           = nullptr;
-                auto                      ticket = std::move(delivery);
-                NGIN::Execution::WorkItem work(awaiting);
-                if (!executor.TryDispatchInline(work))
-                    ticket.Dispatch();
+                // Queue to avoid re-entering the backend from its callback. The
+                // runtime operation remains admitted through executor publication.
+                auto lease  = std::move(operationLease);
+                auto ticket = std::move(delivery);
+                ticket.Dispatch();
             }
         };
         FileSystemDriver&            m_driver;

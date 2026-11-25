@@ -72,8 +72,8 @@ properties change only at named boundaries. No arbitrary ambient UI/thread-local
 ### R06 — Precise execution transitions
 
 `StartsOn` must control inner startup; `ContinuesOn` must control terminal delivery; `SwitchTo` must change the
-current execution resource and subsequent default. Ordinary await must not implicitly restore the caller's
-previous resource. Leaf I/O APIs must specify their completion resource. `YieldNow` must defer and cannot be
+current execution resource and subsequent default. Ordinary Task awaits must restore the caller's executor on every terminal channel,
+including when ordinary admission closes while the child is running. Leaf I/O APIs must specify their completion resource. `YieldNow` must defer and cannot be
 an inline no-op.
 
 Acceptance: value, error, and stopped paths run on the documented resource, logical context survives each

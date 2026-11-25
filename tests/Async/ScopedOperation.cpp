@@ -251,7 +251,7 @@ TEST_CASE("Scoped rvalue await and WithScope join permit reentrant owner release
                           }).value();
         co_return co_await std::move(child);
     };
-    auto rootTask = WithScope(context.GetEnvironment(), 1, std::move(body));
+    auto rootTask = WithScope(1, std::move(body));
 
     TaskSupervisor<typename decltype(rootTask)::ErrorType> rootRoot(context.GetEnvironment(), 1);
 

@@ -36,9 +36,11 @@ and operational until dependent application operations have been joined.
 Cancellation is a request, not a terminal result. The backend or worker publishes
 exactly one terminal result after its final access to borrowed state. Cancellation
 before a blocking job starts skips the job. Cancellation during a blocking call
-is observed after the call returns. Cancellation racing with success may produce
-either success or cancellation, but cannot publish both or race writes to the
-completion payload. A canceled write may have changed the file.
+is observed after the call returns. File workers and native completion callbacks check for stop after their final
+buffer access and commit the outcome there. A cancellation or shutdown that arrives
+while delivery is queued preserves the committed outcome, including a domain error
+or an opened handle. The selected executor receives the pre-admitted continuation
+directly. Runtime shutdown accounts for worker captures through their destruction. A canceled write may have changed the file.
 
 Operation state and coroutine leases remain owned through backend completion and
 executor delivery. Dropping an `Operation` alone does not join it. Resources,

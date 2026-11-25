@@ -468,6 +468,12 @@ still fail. The fallback/stat cost is runtime-routed delivery, which the current
 cancellation contract requires, so it awaits a contract decision. T23's original
 acceptance gates are unchanged, and T23 remains open.
 
+File follow-up (2026-11-24): bounded blocking workers now start without a timer
+thread, and dedicated runtime driving uses fewer platform polls. Native
+cold-open passes both references. Fallback cold-open improves and misses the
+historical limit. Fallback transfer and stat latency still miss their gates.
+[File I/O measurements and verification](Phase2Files.md)
+
 ### T24 — Finish documentation and remove superseded machinery
 
 Requirements: R01, R23. Design: [D1](Design.md#d1--architecture-and-change-boundaries),

@@ -274,10 +274,12 @@ namespace NGIN::Async
         /// @brief Creates an empty scope whose terminal notifications run on executor.
         /// @param parent Requests cancellation of every child when canceled.
         /// @param capacity Maximum children retained before Join (default 256).
-        explicit TaskScope(NGIN::Execution::ExecutorRef executor, CancellationToken parent = {}, std::size_t capacity = 256)
+        static constexpr std::size_t DefaultCapacity = 256;
+
+        explicit TaskScope(NGIN::Execution::ExecutorRef executor, CancellationToken parent = {}, std::size_t capacity = DefaultCapacity)
             : TaskScope(AsyncEnvironment {.executor = executor, .cancellation = std::move(parent)}, capacity) {}
 
-        explicit TaskScope(AsyncEnvironment environment, std::size_t capacity = 256)
+        explicit TaskScope(AsyncEnvironment environment, std::size_t capacity = DefaultCapacity)
             : m_state(CreateState(std::move(environment), capacity)) {}
 
         TaskScope(const TaskScope&)            = delete;

@@ -144,7 +144,9 @@ File selection supports Auto, Native, and Fallback. Auto permits worker fallback
 when native initialization is unavailable; Native requires a native backend.
 Unsupported path/directory operations still use workers. Workers start only
 when an operation needs blocking execution; native initialization alone starts
-no fallback workers. `queueDepthHint` bounds three separate service-wide budgets:
+no fallback workers. A file service starts the configured `workerThreads` to
+run blocking jobs. The runtime loop handles timers and completion delivery.
+`queueDepthHint` bounds three separate service-wide budgets:
 worker jobs, native requests, and queued plus active `AsyncFileHandle` operations.
 The handle budget is shared across all handles and continuation executors using
 the runtime. Waiting for file-position ordering or a flush/close barrier therefore
@@ -226,11 +228,16 @@ before destruction on another thread.
 
 Worker cancellation before execution skips the operation. A running blocking
 call may return naturally; cancellation never releases its buffers while the
-backend can still access them. Native file cancellation is observed after native
-completion. A canceled write may already have changed the file.
+backend can still access them. File workers and native completion callbacks check for stop after their final
+buffer access and commit the outcome there. A cancellation or shutdown that arrives
+while delivery is queued preserves the committed outcome, including a domain error
+or an opened handle. The selected executor receives the pre-admitted continuation
+directly. Runtime shutdown accounts for worker captures through their destruction. A canceled write may already have changed the file.
 
 Runtime shutdown transfers external completions into their reserved executor
 queues. It does not imply that external application tasks have consumed them.
+See the [caller-affinity and file completion measurements](AsyncRuntime/CallerAffinity.md)
+for Linux worker and native file timings under this contract.
 Keep those executors operational and join application tasks before releasing
 their contexts and resources. Started runtime tasks retain a reusable continuation
 reservation while awaiting external children. They can resume and join another

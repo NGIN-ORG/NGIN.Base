@@ -243,6 +243,45 @@ TEST_CASE("File workers start lazily and reject jobs beyond their budget", "[IO]
     REQUIRE(stopped.error() == NGIN::Execution::ScheduleError::Stopped);
 }
 
+TEST_CASE("File workers overlap jobs and retire their captures before runtime shutdown", "[IO][Runtime][Shutdown]")
+{
+    NGIN::IO::Runtime                  runtime({.files = {.workerThreads     = 2,
+                                                          .queueDepthHint    = 2,
+                                                          .backendPreference = NGIN::IO::Runtime::FileBackendPreference::Fallback}});
+    NGIN::IO::RuntimeRunner            runner(runtime);
+    NGIN::IO::detail::FileSystemDriver driver(runtime);
+    std::counting_semaphore<2>         started(0), finish(0);
+    std::atomic<int>                   retired {0};
+    const auto                         makeJob = [&] {
+        const auto onRetire = [](std::atomic<int>* count) noexcept { ++*count; };
+        return NGIN::Execution::WorkItem([capture = std::unique_ptr<std::atomic<int>, decltype(onRetire)>(&retired, onRetire), &started, &finish]() noexcept {
+            started.release();
+            finish.acquire();
+        });
+    };
+    auto       firstJob   = makeJob();
+    auto       secondJob  = makeJob();
+    auto       extraJob   = NGIN::Execution::WorkItem([] {});
+    auto       first      = driver.Execute(std::move(firstJob));
+    auto       second     = driver.Execute(std::move(secondJob));
+    const bool overlapped = started.try_acquire_for(std::chrono::seconds(5)) &&
+                            started.try_acquire_for(std::chrono::seconds(5));
+    auto saturated = driver.Execute(std::move(extraJob));
+    runtime.RequestStop();
+    const auto stopping = runtime.GetState();
+    finish.release(2);
+    runtime.Shutdown();
+
+    REQUIRE(first);
+    REQUIRE(second);
+    REQUIRE(overlapped);
+    REQUIRE_FALSE(saturated);
+    REQUIRE(saturated.error() == NGIN::Execution::ScheduleError::ResourceExhausted);
+    REQUIRE(stopping == NGIN::IO::Runtime::State::Stopping);
+    REQUIRE(retired.load() == 2);
+    REQUIRE(runtime.IsStopped());
+}
+
 TEST_CASE("Runtime shutdown waits for a worker then transfers an external completion", "[IO][Runtime][Shutdown]")
 {
     NGIN::Execution::CooperativeScheduler scheduler;
@@ -300,7 +339,7 @@ namespace
     };
 }// namespace
 
-TEST_CASE("File completion uses eligible inline delivery and its reserved fallback when budget is exhausted", "[IO][Runtime][Dispatch]")
+TEST_CASE("File workers publish directly to the reserved executor slot across poll budgets", "[IO][Runtime][Dispatch]")
 {
     for (const std::size_t batch: {std::size_t(1), std::size_t(16)})
     {
@@ -330,6 +369,6 @@ TEST_CASE("File completion uses eligible inline delivery and its reserved fallba
         REQUIRE(completion.HasValue());
         REQUIRE(completion.Value().IsResult());
         REQUIRE(*completion.Value().result == 42);
-        REQUIRE(executor.deliveries == 1 + (batch == 1 ? 1 : 0));// Reserved startup plus optional deferred completion.
+        REQUIRE(executor.deliveries == 2);// Reserved startup and worker completion.
     }
 }

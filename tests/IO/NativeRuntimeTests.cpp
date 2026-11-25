@@ -12,6 +12,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <thread>
 #include <vector>
 
@@ -34,6 +35,16 @@ namespace
             std::filesystem::remove(path, ignored);
         }
     };
+
+    // Keep fallback work pending while the test drives the application executor.
+    // Native completions are similarly held until the test polls the runtime.
+    std::promise<void> HoldFileWorker(NGIN::IO::Runtime& runtime)
+    {
+        std::promise<void> release;
+        auto driver = NGIN::IO::detail::AcquireFileSystemDriver(runtime);
+        REQUIRE(driver->Execute(NGIN::Execution::WorkItem([gate = release.get_future().share()] { gate.wait(); })));
+        return release;
+    }
 
     template<typename Predicate>
     bool Pump(NGIN::IO::Runtime& runtime, NGIN::Execution::CooperativeScheduler& scheduler, Predicate ready)
@@ -176,7 +187,7 @@ TEST_CASE("Async file native ownership survives a cold read and retires with its
     REQUIRE(OpenDescriptorsFor(temporary.path) == 0);
 }
 
-TEST_CASE("Canceling delivery of an opened async file releases its unclaimed descriptor", "[IO][Runtime][Lifetime]")
+TEST_CASE("Canceling after a file worker commits preserves the opened handle until released", "[IO][Runtime][Lifetime]")
 {
     if (!std::filesystem::is_directory("/proc/self/fd"))
         SKIP("Descriptor lifetime observation requires procfs");
@@ -195,17 +206,23 @@ TEST_CASE("Canceling delivery of an opened async file releases its unclaimed des
 
     auto opening = openingRoot.Spawn(std::move(openingTask)).value();
     scheduler.RunUntilIdle();
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-    while (OpenDescriptorsFor(temporary.path) == 0 && std::chrono::steady_clock::now() < deadline)
-        std::this_thread::yield();
-    const bool openedBeforeCancellation = OpenDescriptorsFor(temporary.path) == 1;
+    // One file worker processes this fence after the open has committed;
+    // keep the application executor unpumped until cancellation is requested.
+    std::promise<void> fence;
+    auto worker = NGIN::IO::detail::AcquireFileSystemDriver(runtime);
+    REQUIRE(worker->Execute(NGIN::Execution::WorkItem([&] { fence.set_value(); })));
+    REQUIRE(fence.get_future().wait_for(std::chrono::seconds(5)) == std::future_status::ready);
+    REQUIRE(OpenDescriptorsFor(temporary.path) == 1);
     source.Cancel();
     REQUIRE(Pump(runtime, scheduler, [&] { return opening.IsCompleted(); }));
     REQUIRE(openingRoot.TryJoin());
-    REQUIRE(opening.TakeResult().IsStopped());
+    {
+        auto result = opening.TakeResult();
+        REQUIRE(result.HasValue());
+        REQUIRE(result.Value().IsOpen());
+    }
     opening = {};
     runtime.Shutdown();
-    REQUIRE(openedBeforeCancellation);
     REQUIRE(OpenDescriptorsFor(temporary.path) == 0);
 }
 #endif
@@ -234,6 +251,7 @@ TEST_CASE("Async file position ordering and close drain work on native and fallb
     REQUIRE(openingRoot.TryJoin());
     if (runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
         SKIP("Requested native file backend is unavailable");
+    auto releaseWorker = HoldFileWorker(runtime);
     auto opened = opening.TakeResult();
     REQUIRE(opened);
     auto                      file = std::move(opened.Value());
@@ -283,6 +301,7 @@ TEST_CASE("Async file position ordering and close drain work on native and fallb
     auto rejection = rejected.TakeResult();
     REQUIRE((rejection.HasError() && rejection.Error().IsDomainError()));
     REQUIRE(rejection.Error().DomainError().code == NGIN::IO::IOErrorCode::Busy);
+    releaseWorker.set_value();
     REQUIRE(Pump(runtime, scheduler, [&] { return close.IsCompleted(); }));
     REQUIRE(firstRoot.TryJoin());
     REQUIRE(first.TakeResult().Value() == 3);
@@ -405,6 +424,7 @@ TEST_CASE("Canceling queued file close reopens admission without closing an acti
     REQUIRE(openingRoot.TryJoin());
     if (runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
         SKIP("Requested native file backend is unavailable");
+    auto releaseWorker = HoldFileWorker(runtime);
     auto opened = opening.TakeResult();
     REQUIRE(opened);
     auto                      file = std::move(opened.Value());
@@ -434,6 +454,7 @@ TEST_CASE("Canceling queued file close reopens admission without closing an acti
 
     auto second = secondRoot.Spawn(std::move(secondTask)).value();
     scheduler.RunUntilIdle();
+    releaseWorker.set_value();
     REQUIRE(Pump(runtime, scheduler, [&] { return first.IsCompleted() && second.IsCompleted(); }));
     REQUIRE(firstRoot.TryJoin());
     REQUIRE(first.TakeResult().Value() == 1);
@@ -471,6 +492,7 @@ TEST_CASE("Runtime stop cancels queued file leases without admitting new backend
     REQUIRE(openingRoot.TryJoin());
     if (runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
         SKIP("Requested native file backend is unavailable");
+    auto releaseWorker = HoldFileWorker(runtime);
     auto opened = opening.TakeResult();
     REQUIRE(opened);
     auto                      file = std::move(opened.Value());
@@ -494,6 +516,7 @@ TEST_CASE("Runtime stop cancels queued file leases without admitting new backend
     auto close = closeRoot.Spawn(std::move(closeTask)).value();
     scheduler.RunUntilIdle();
     runtime.RequestStop();
+    releaseWorker.set_value();
     REQUIRE(Pump(runtime, scheduler, [&] { return first.IsCompleted() && second.IsCompleted() && close.IsCompleted(); }));
     REQUIRE(firstRoot.TryJoin());
     REQUIRE(first.TakeResult().StopReason() == NGIN::Async::StopReason::RuntimeShutdown);
@@ -512,7 +535,7 @@ TEST_CASE("Runtime stop cancels queued file leases without admitting new backend
 #endif
 }
 
-TEST_CASE("Native adapter cancellation after backend completion retires before user delivery", "[IO][Native][Race]")
+TEST_CASE("Native adapter commits at backend completion and preserves later delivery", "[IO][Native][Race]")
 {
     using namespace NGIN;
     using namespace NGIN::IO::detail;
@@ -556,14 +579,26 @@ TEST_CASE("Native adapter cancellation after backend completion retires before u
     auto operation = operationRoot.Spawn(std::move(operationTask)).value();
     scheduler.RunUntilIdle();
     REQUIRE(backend.pending.buffer == &borrowed);
+    const bool cancelBefore = GENERATE(false, true);
+    if (cancelBefore)
+        source.Cancel(Async::StopReason::Deadline);
     backend.Complete();
-    source.Cancel(Async::StopReason::Deadline);// Backend has ended all buffer access; the common delivery is still queued.
+    if (!cancelBefore)
+        source.Cancel(Async::StopReason::Deadline);
     REQUIRE_FALSE(operation.IsCompleted());
     REQUIRE(Pump(runtime, scheduler, [&] { return operation.IsCompleted(); }));
     REQUIRE(operationRoot.TryJoin());
     auto result = operation.TakeResult();
-    REQUIRE(result.Value().status == NativeOperationCompletion::Status::Canceled);
-    REQUIRE(result.Value().stopReason == Async::StopReason::Deadline);
+    if (cancelBefore)
+    {
+        REQUIRE(result.Value().status == NativeOperationCompletion::Status::Canceled);
+        REQUIRE(result.Value().stopReason == Async::StopReason::Deadline);
+    }
+    else
+    {
+        REQUIRE(result.Value().status == NativeOperationCompletion::Status::Completed);
+        REQUIRE(result.Value().value == sizeof(int));
+    }
     REQUIRE(borrowed == 42);
     REQUIRE(resumes == 1);
     REQUIRE(backend.completions == 1);

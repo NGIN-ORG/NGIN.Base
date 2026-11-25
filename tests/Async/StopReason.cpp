@@ -57,7 +57,7 @@ TEST_CASE("WithScope closure reports OwnerClosed to unfinished children", "[Asyn
             throw std::runtime_error("admission");
         co_return;
     };
-    auto operationTask = WithScope(context.GetEnvironment(), 1, body);
+    auto operationTask = WithScope(body);
 
     TaskSupervisor<typename decltype(operationTask)::ErrorType> operationRoot(context.GetEnvironment(), 1);
 

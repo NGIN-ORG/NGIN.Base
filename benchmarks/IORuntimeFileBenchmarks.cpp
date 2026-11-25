@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 
 namespace
@@ -48,10 +49,14 @@ namespace
     };
 }// namespace
 
-int main()
+int main(int argc, char** argv)
 {
     try
     {
+        const bool coldBreakdown = argc == 2 && std::string_view(argv[1]) == "--cold-breakdown";
+        if (argc != 1 && !coldBreakdown)
+            throw std::runtime_error("usage: IORuntimeFileBenchmarks [--cold-breakdown]");
+
         constexpr std::size_t iterations  = 2000;
         constexpr std::size_t payloadSize = 64 * 1024;
         TemporaryFile         temporary;
@@ -73,16 +78,27 @@ int main()
             const char*               name = preference == Runtime::FileBackendPreference::Native ? "native" : "fallback";
             const auto                cold = Clock::now();
             Runtime                   runtime({.files = {.backendPreference = preference}});
+            const auto                runtimeReady = coldBreakdown ? Clock::now() : Clock::time_point {};
             NGIN::IO::RuntimeRunner   runner(runtime);
+            const auto                runnerReady = coldBreakdown ? Clock::now() : Clock::time_point {};
             NGIN::IO::LocalFileSystem files(runtime);
             NGIN::IO::FileOpenOptions options;
             options.access      = NGIN::IO::FileAccess::ReadWrite;
             options.disposition = NGIN::IO::FileCreateDisposition::OpenExisting;
             auto opened         = NGIN::Async::SyncWait(context, files.OpenFileAsync(context, NGIN::IO::Path(temporary.path.string().c_str()), options));
             RequireSuccess(opened);
-            auto file = std::move(opened.Value());
-            std::cout << name << " cold_open_us=" << Microseconds(Clock::now() - cold)
+            auto       file      = std::move(opened.Value());
+            const auto openReady = Clock::now();
+            std::cout << name << " cold_open_us=" << Microseconds(openReady - cold)
                       << " backend=" << static_cast<int>(runtime.GetFileBackend()) << " bytes=" << payloadSize << '\n';
+            if (coldBreakdown)
+            {
+                std::cout << name << " runtime_us=" << Microseconds(runtimeReady - cold)
+                          << " runner_us=" << Microseconds(runnerReady - runtimeReady)
+                          << " first_open_us=" << Microseconds(openReady - runnerReady) << '\n';
+                RequireSuccess(NGIN::Async::SyncWait(context, file.CloseAsync(context)));
+                continue;
+            }
             for (int write = 0; write != 2; ++write)
             {
                 samples.clear();

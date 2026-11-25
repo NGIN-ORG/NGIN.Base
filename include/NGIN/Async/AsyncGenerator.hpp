@@ -169,10 +169,12 @@ namespace NGIN::Async
             void unhandled_exception() noexcept
             {
 #if NGIN_ASYNC_HAS_EXCEPTIONS
-                SetFault(MakeAsyncFault(AsyncFaultCode::UnhandledException));
+                auto fault = MakeAsyncFault(AsyncFaultCode::UnhandledException);
 #if NGIN_ASYNC_CAPTURE_EXCEPTIONS
-                m_exception = std::current_exception();
+                m_exception             = std::current_exception();
+                fault.capturedException = m_exception;
 #endif
+                SetFault(std::move(fault));
 #else
                 std::terminate();
 #endif

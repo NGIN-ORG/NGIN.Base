@@ -60,9 +60,9 @@ auto YieldNow();                       // awaitable; always defers
 
 StartsOn admits the startup transition before entering the child and supplies its executor as the child's
 default. ContinuesOn preserves incoming startup, reserves its terminal-delivery transition before starting
-the child, and applies it to value/error/stopped alike. Neither operation implicitly restores the original
-executor. SwitchTo changes only the executor property. Ordinary child completion transfers the child's
-current execution placement to the parent. Cancellation, deadline, allocator, and metadata remain logical
+the child, and applies it to value/error/stopped alike. StartsOn preserves the caller’s executor.
+Ordinary Task awaits restore the caller on every channel. SwitchTo changes the current coroutine’s executor; ContinuesOn explicitly migrates its
+immediate caller. Cancellation, deadline, allocator, and metadata remain logical
 properties across execution transitions. Unsupported/rejected transition admission starts no inner work
 and reports an actionable scheduling error to the existing owner.
 
@@ -77,7 +77,8 @@ serialized by the coroutine suspension/publication protocol, not by allowing con
 work. Requeue while its callback is running uses the queue's existing one-pending-delivery support. The old
 callback must not read mutable pending-work storage after invocation begins.
 
-An executor transition acquires target delivery capacity before relinquishing the prior guarantee. A
+A switching child retains the original caller slot and acquires target delivery capacity before
+switching. Restoration uses the retained slot even when ordinary admission has closed. A
 ContinuesOn boundary may retain a separate terminal ticket while its child transitions elsewhere; this is
 an explicit placement boundary, not a cost added to every helper. A slot cannot refer to a helper frame
 that may be destroyed before the slot's callback. Slot storage is rooted in the concurrent owner's state.
@@ -238,7 +239,7 @@ child record or cancel the child. Body exit still initiates structured stop and 
 | Existing fixture | Assertion preserved or intentionally changed |
 | --- | --- |
 | `tests/Async/ChildLifetime.cpp` | Cancellation joins actual work; backend/child borrowing ends before parent release |
-| `tests/Async/ExecutorAffinity.cpp` | Replace implicit restoration on ordinary Task await with explicit ContinuesOn; retain explicit observer delivery tests |
+| `tests/Async/ExecutorAffinity.cpp` | Verify caller restoration, explicit ContinuesOn migration, and observer delivery |
 | `tests/Async/TaskScope.cpp` | Keep bounded admission and retirement checks; change error arbitration to spawn order and add body-helper coverage |
 | `tests/Async/Race.cpp`, `tests/Async/FirstCompleted.cpp` | Owning race diagnostics and non-consuming observation |
 | `tests/IO/AsyncDispatchTests.cpp` | Preserve controlled worker/cancel interleavings, rejection before side effects, and shutdown/external delivery |

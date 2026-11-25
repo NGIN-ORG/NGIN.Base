@@ -15,7 +15,7 @@ Most users only need these types:
 - `Operation<T, E>`: a move-only result consumer; its scope owns execution
 - `AsyncEnvironment` / `TaskContext`: executor, cancellation, deadline, resource, and logical metadata
 - `Completion<T, E>`: the value-owned terminal result
-- `TaskScope<E>`: bounded child ownership, shared cancellation, and explicit joining
+- `WithScope(body)`: bounded ownership of dynamic children, shared cancellation, and joining on exit
 - `WhenAll` / `Race`: joined task groups and owning competition
 - `AsyncSemaphore`: cancellation-aware permit acquisition and scoped permit ownership
 
@@ -103,20 +103,18 @@ Include `<NGIN/Async/ExecutorTransitions.hpp>` for explicit placement:
   resource, metadata, and priority. Same-executor transfers may remain inline within the chain budget.
 - `co_await YieldNow()` always defers using the active environment, subject to cooperative cancellation.
 
-Ordinary Task completion carries the child's current executor to its parent; it does not restore the prior
-executor. Use StartsOn for an explicit child startup override: merely passing a different TaskContext as a
-coroutine argument no longer overrides inherited startup. TaskContext yields/delays adopt their explicit
-delivery executor. Observing an independently spawned Operation still resumes on the observer's executor.
-Transitions acquire target capacity before releasing the prior delivery guarantee; rejected admission does
-not enter the inner task. ContinuesOn's retained terminal reservation is an explicit boundary cost, including
-when its target initially matches the caller.
+An ordinary Task await, including `.AsCompletion()` and `.WithCancellation()`, resumes on
+the caller's executor. The child's `SwitchTo`, context-bound waits, and I/O can change its
+own executor. Use `StartsOn(worker, task)` for a child that starts elsewhere and returns
+to the caller. To move the caller itself, write `co_await SwitchTo(worker)` or await
+`ContinuesOn(worker, task)` at that call site. The latter reserves terminal delivery before
+starting the child and moves the immediate caller for value, error, and stopped outcomes.
+An outer caller awaiting that helper retains its own affinity. The first cross-executor
+switch keeps the original continuation slot through return, including during shutdown.
+Same-executor helpers continue to borrow the active slot.
 
-File and directory operations, socket operations, and asynchronous resolution explicitly switch to their
-TaskContext executor before validation and submission. This executor becomes the task chain's active
-executor for early errors, cancellation, and pending completion alike. File fallback workers, native I/O
-backends, and resolver workers perform their backend work on their own resources; they deliver task
-continuations through the selected context executor. Target admission failure starts no backend work.
-Stage 1 fairness and host-loop budget checks are recorded in the AsyncRuntime measurements.
+File, directory, socket, and resolver leaves run validation, submission, and leaf delivery
+on their explicit context executor. Their callers resume on their own executors.
 
 Root result inspection happens through `Operation::TakeResult()`, which returns
 a value-owned `Completion<T, E>`. A result can be taken once.
@@ -124,8 +122,8 @@ a value-owned `Completion<T, E>`. A result can be taken once.
 ## Smallest Useful Example
 
 ```cpp
-#include <NGIN/Async/Task.hpp>
-#include <NGIN/Execution/CooperativeScheduler.hpp>
+#include <NGIN/Async/SyncWait.hpp>
+#include <NGIN/Execution/ThreadPoolScheduler.hpp>
 
 enum class DemoError
 {
@@ -140,7 +138,7 @@ NGIN::Async::Task<int, DemoError> Compute(NGIN::Async::TaskContext& ctx)
 
 int main()
 {
-    NGIN::Execution::CooperativeScheduler scheduler;
+    NGIN::Execution::ThreadPoolScheduler scheduler(1);
     NGIN::Async::TaskContext ctx(scheduler);
 
     auto result = NGIN::Async::SyncWait(ctx, Compute(ctx));
@@ -266,6 +264,11 @@ passes its token to descendants, so loser cancellation does not require an addit
 resource. That resource must outlive the source, every token copied from it,
 and every registration associated with it. Registration allocation failure is
 reported as `CancellationRegistrationError::ResourceExhausted`.
+
+For an active source and a valid executor, `CancelAfter` rejects NaN and infinite
+durations with `ScheduleError::Rejected`. A finite delay of zero or less requests
+cancellation immediately. A finite delay beyond the clock range schedules
+cancellation at the last representable monotonic tick.
 
 Registering a raw coroutine continuation also reserves its executor delivery
 before publishing the callback. Exhausted storage reports `ResourceExhausted`;
@@ -443,6 +446,9 @@ auto next = co_await generator.Next(ctx);
 ```
 
 `Next(ctx)` returns `Task<GeneratorNext<T>, E>`.
+An exception escaping the producer reaches the consumer as an `UnhandledException`
+fault. With exception capture enabled, `fault.capturedException` retains the
+original exception for inspection or rethrow.
 
 Calling `Next` retains the producer frame before returning its cold task, so
 moving or destroying the generator handle does not invalidate an existing
@@ -551,14 +557,16 @@ resource. It must outlive escaping handles, reports, errors, and cancellation to
 while reserving child records returns ResourceExhausted before invoking the factory. Join builds its
 report within the capacity reserved at construction.
 
-Use `WithScope<E>(environment, capacity, body)` for asynchronous closure. The owned body receives
+Use `WithScope<E>(body)` for dynamic child work. It inherits the active environment when
+started and defaults to 256 child records. Supply `WithScope<E>(capacity, body)` to bound
+a group more tightly, or pass an explicit environment when a host owns the policy. The owned body receives
 `TaskScope<E>&` and returns `Task<T, E>`. The helper returns `Task<T, ScopeFailure<E>>`: it closes admission,
 requests stop on body exit, and joins all children before propagating the outcome. A body error is primary;
 otherwise the lowest-spawn-index child error is primary. ScopeFailure retains secondary child errors.
 If no error occurred, a stopped body/child yields Stopped; otherwise the body's value is returned.
 
 ```cpp
-auto work = NGIN::Async::WithScope(ctx.GetEnvironment(), 4,
+auto work = NGIN::Async::WithScope(4,
     [](NGIN::Async::TaskScope<>& scope) -> NGIN::Async::Task<void> {
         auto admitted = scope.Spawn([](NGIN::Async::TaskContext& child) -> NGIN::Async::Task<void> {
             co_await child.YieldNow();
@@ -587,8 +595,8 @@ In particular, children borrowing locals from a root coroutine must be joined
 before those locals leave scope. The root helper can join remaining children
 whose data belongs to their retained factories or the caller above RunTask.
 
-Running roots on tracked executors retain an active continuation slot, shared with sequential helpers.
-Transitions acquire a replacement before releasing that guarantee; ContinuesOn also holds its explicit
+Running roots on tracked executors share their continuation slot with sequential helpers.
+A child that changes executor preserves its caller’s reservation; ContinuesOn also holds its explicit
 terminal reservation. Sequential child delivery uses the active chain executor after ordinary admission
 closes. Independent Operation observation uses the observer's executor. A new
 cold task still requires admission. WhenAll joins already-started children without

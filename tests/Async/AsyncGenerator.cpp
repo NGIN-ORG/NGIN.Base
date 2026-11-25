@@ -1,6 +1,7 @@
 #include <NGIN/Async/TaskSupervisor.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/matchers/catch_matchers_exception.hpp>
 
 #include <atomic>
 #include <coroutine>
@@ -147,6 +148,12 @@ TEST_CASE("AsyncGenerator propagates exceptions from producer")
     auto result = op.TakeResult();
     REQUIRE_FALSE(result);
     REQUIRE((result.HasError() && result.Error().IsFault()));
+    const auto& fault = result.Error().Fault();
+    REQUIRE(fault.code == NGIN::Async::AsyncFaultCode::UnhandledException);
+#if NGIN_ASYNC_CAPTURE_EXCEPTIONS
+    REQUIRE(fault.capturedException);
+    REQUIRE_THROWS_MATCHES(std::rethrow_exception(fault.capturedException), std::runtime_error, Catch::Matchers::Message("boom"));
+#endif
 }
 #endif
 

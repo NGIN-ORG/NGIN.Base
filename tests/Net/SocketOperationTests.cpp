@@ -672,12 +672,12 @@ TEST_CASE("Net IOCP datagram truncation retires the receive lease before reuse",
 }
 #endif
 
-TEST_CASE("Net pending socket completion transfers the task chain to its leaf executor", "[Net][Runtime][Placement]")
+TEST_CASE("Net pending socket completion restores its caller executor after leaf delivery", "[Net][Runtime][Placement]")
 {
     IO::Runtime                     runtime;
     Execution::CooperativeScheduler source, target;
     Async::TaskContext              parentContext(source), leafContext(target);
-    const auto                      targetRef = Execution::ExecutorRef::From(target);
+    const auto                      sourceRef = Execution::ExecutorRef::From(source);
     UdpSocket                       receiver(runtime), sender;
     REQUIRE(receiver.Open(AddressFamily::V4));
     REQUIRE(receiver.Bind({IpAddress::LoopbackV4(), 0}));
@@ -690,9 +690,9 @@ TEST_CASE("Net pending socket completion transfers the task chain to its leaf ex
         auto result = co_await receiver.ReceiveFromAsync(leafContext, buffer).AsCompletion();
         REQUIRE(result.HasValue());
         REQUIRE(result.Value().bytesReceived == payload.size());
-        REQUIRE(targetRef.IsCurrent());
+        REQUIRE(sourceRef.IsCurrent());
         auto environment = co_await Async::CurrentEnvironment();
-        REQUIRE(environment.executor == targetRef);
+        REQUIRE(environment.executor == sourceRef);
         delivered = true;
     };
     auto operationTask = parent();

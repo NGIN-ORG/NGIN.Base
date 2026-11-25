@@ -5,7 +5,6 @@
 #include <NGIN/Async/TaskContext.hpp>
 #include <NGIN/Execution/ExecutorRef.hpp>
 
-#include <atomic>
 #include <memory>
 #include <optional>
 #include <type_traits>
@@ -77,51 +76,23 @@ namespace NGIN::IO::detail
                         static_cast<int>(reservation.error())));
                 return false;
             }
-            state->delivery        = std::move(*reservation);
-            state->executor        = m_resumeExecutor;
-            state->awaiting        = awaiting;
-            auto runtimeCompletion = RuntimeAccess::ReserveOperation(m_driver.GetRuntime(),
-                                                                     NGIN::Execution::WorkItem([state] { state->Deliver(); }));
-            if (!runtimeCompletion)
+            state->delivery = std::move(*reservation);
+            auto operationLease = RuntimeAccess::ReserveOperation(m_driver.GetRuntime(), NGIN::Execution::WorkItem([] {}));
+            if (!operationLease)
             {
                 state->delivery.Reset();
                 state->CompleteFault(NGIN::Async::MakeAsyncFault(
                         NGIN::Async::AsyncFaultCode::SchedulerDispatchFailed,
-                        static_cast<int>(runtimeCompletion.error())));
+                        static_cast<int>(operationLease.error())));
                 return false;
             }
-            state->runtimeCompletion = std::move(*runtimeCompletion);
-            state->driver            = &m_driver;
-
-            const NGIN::Async::CancellationRegistrationResult registrationResult = m_cancellation.Register(
-                    state->registration,
-                    {},
-                    {},
-                    +[](void* rawState) noexcept -> bool {
-                        State* callbackState = static_cast<State*>(rawState);
-                        if (!callbackState)
-                        {
-                            return false;
-                        }
-                        // A running blocking call cannot be interrupted safely.
-                        // Its worker owns terminal publication after all buffer access.
-                        callbackState->cancellationRequested.store(true, std::memory_order_release);
-                        return false;
-                    },
-                    state.get());
-            if (!registrationResult)
-            {
-                NGIN::Async::AsyncFault fault =
-                        NGIN::Async::MakeAsyncFault(NGIN::Async::AsyncFaultCode::CancellationRegistrationFailed);
-                fault.native = static_cast<int>(registrationResult.error());
-                CompleteWithFault(std::move(fault));
-                return true;
-            }
+            state->operationLease = std::move(*operationLease);
+            state->driver         = &m_driver;
 
             TOperation                            operation      = std::move(m_operation);
             const NGIN::Execution::ScheduleResult scheduleResult = m_driver.GetExecutor().Execute(
                     [state, operation = std::move(operation)]() mutable noexcept {
-                        if (state->cancellationRequested.load(std::memory_order_acquire) || state->driver->IsStopping())
+                        if (state->cancellation.IsCancellationRequested() || state->driver->IsStopping())
                         {
                             state->CompleteCanceled();
                             return;
@@ -159,48 +130,20 @@ namespace NGIN::IO::detail
                 return cancellation.IsCancellationRequested() ? cancellation.GetStopReason() : NGIN::Async::StopReason::RuntimeShutdown;
             }
 
-            NGIN::Execution::ExecutorRef           executor;
-            std::coroutine_handle<>                awaiting;
-            std::atomic<bool>                      done {false};
-            std::atomic<bool>                      cancellationRequested {false};
             NGIN::Execution::CompletionReservation delivery {};
-            NGIN::Execution::CompletionReservation runtimeCompletion {};
+            NGIN::Execution::CompletionReservation operationLease {};
             FileSystemDriver*                      driver {};
-            NGIN::Async::CancellationRegistration  registration {};
             DriverCompletion<TResult>              completion {};
 
             void Resume() noexcept
             {
-                if (runtimeCompletion.IsValid())
-                    runtimeCompletion.Dispatch();
-                else
-                    delivery.Dispatch();
-            }
-
-            void Deliver() noexcept
-            {
-                registration.Reset();
-                if (completion.IsResult() && (cancellationRequested.load(std::memory_order_acquire) || driver->IsStopping()))
-                {
-                    completion.status     = DriverCompletion<TResult>::Status::Canceled;
-                    completion.stopReason = CancellationReason();
-                    completion.result.reset();
-                }
-                driver                           = nullptr;
-                auto                      ticket = std::move(delivery);
-                NGIN::Execution::WorkItem work(awaiting);
-                if (!executor.TryDispatchInline(work))
-                    ticket.Dispatch();
+                // Hold runtime admission through publication to the selected executor.
+                auto lease = std::move(operationLease);
+                delivery.Dispatch();
             }
 
             void CompleteCanceled() noexcept
             {
-                bool expected = false;
-                if (!done.compare_exchange_strong(expected, true, std::memory_order_acq_rel))
-                {
-                    return;
-                }
-
                 completion.status     = DriverCompletion<TResult>::Status::Canceled;
                 completion.stopReason = CancellationReason();
                 Resume();
@@ -208,12 +151,6 @@ namespace NGIN::IO::detail
 
             void CompleteFault(NGIN::Async::AsyncFault fault) noexcept
             {
-                bool expected = false;
-                if (!done.compare_exchange_strong(expected, true, std::memory_order_acq_rel))
-                {
-                    return;
-                }
-
                 completion.status = DriverCompletion<TResult>::Status::Fault;
                 completion.fault.emplace(std::move(fault));
                 Resume();
@@ -221,19 +158,15 @@ namespace NGIN::IO::detail
 
             void CompleteResult(TResult result) noexcept
             {
-                if (cancellationRequested.load(std::memory_order_acquire))
+                completion.result.emplace(std::move(result));
+                if (cancellation.IsCancellationRequested() || driver->IsStopping())
                 {
+                    completion.result.reset();
                     CompleteCanceled();
-                    return;
-                }
-                bool expected = false;
-                if (!done.compare_exchange_strong(expected, true, std::memory_order_acq_rel))
-                {
                     return;
                 }
 
                 completion.status = DriverCompletion<TResult>::Status::Result;
-                completion.result.emplace(std::move(result));
                 Resume();
             }
         };

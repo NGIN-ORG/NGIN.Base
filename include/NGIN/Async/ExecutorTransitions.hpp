@@ -50,15 +50,19 @@ namespace NGIN::Async
 
         struct TerminalTransition final
         {
-            TaskExecutionState*                    state {};
             NGIN::Execution::ExecutorRef           target;
             NGIN::Execution::CompletionReservation ticket;
             bool                                   await_ready() const noexcept { return false; }
             template<typename Promise>
             std::coroutine_handle<> await_suspend(std::coroutine_handle<Promise> awaiting) noexcept
             {
-                awaiting.promise().m_environment.executor = target;
-                state->Activate(target, std::move(ticket));
+                auto& promise = awaiting.promise();
+                promise.RestoreCallerSlot();
+                // ContinuesOn explicitly places its immediate caller, whose own
+                // caller still retains ordinary await affinity.
+                auto& destination = promise.m_chainOwner ? *promise.m_continuationTarget : promise;
+                destination.ActivateExecutor(target, std::move(ticket));
+                promise.m_environment.executor = target;
                 if (awaiting.promise().CanTransfer())
                     return awaiting;
                 awaiting.promise().QueueContinuation(NGIN::Execution::WorkItem(awaiting));
@@ -79,7 +83,6 @@ namespace NGIN::Async
                 auto  ticket = state.ReserveFor(target);
                 if (!ticket)
                     return FailTransition(awaiting, ticket.error());
-                prepared.state  = &state;
                 prepared.target = target;
                 prepared.ticket = std::move(*ticket);
                 return awaiting;
@@ -114,7 +117,7 @@ namespace NGIN::Async
         return {};
     }
 
-    /// Admits target delivery before starting the child. Ordinary completion does not restore the caller's executor.
+    /// Admits target delivery before starting the child. The caller resumes on its original executor.
     template<typename T, typename E>
     [[nodiscard]] Task<T, E> StartsOn(NGIN::Execution::ExecutorRef executor, Task<T, E> task)
     {

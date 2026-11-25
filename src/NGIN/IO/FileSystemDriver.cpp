@@ -1,10 +1,68 @@
 #include "FileSystemDriver.hpp"
 
 #include "NativeFileSystemBackend.hpp"
+#include <NGIN/Execution/Thread.hpp>
+#include <NGIN/Execution/detail/CompletionQueue.hpp>
+#include <NGIN/Sync/AtomicCondition.hpp>
 #include <cassert>
+#include <memory_resource>
+#include <vector>
 
 namespace NGIN::IO::detail
 {
+    // File jobs have one source of ready work. The runtime owns timers and
+    // application continuations, so file workers need only drain accepted jobs.
+    class FileSystemDriver::Workers
+    {
+    public:
+        Workers(UInt32 threadCount, UInt32 capacity)
+            : m_jobs(capacity, +[](void* state) noexcept { static_cast<Workers*>(state)->m_wake.NotifyAll(); }, this, std::pmr::get_default_resource(), threadCount == 1)
+        {
+            m_threads.reserve(threadCount);
+            try
+            {
+                for (UInt32 index = 0; index < threadCount; ++index)
+                    m_threads.emplace_back([this] { Run(); }, NGIN::Execution::Thread::Options(NGIN::Execution::ThreadName("NGIN.File")));
+            } catch (...)
+            {
+                Close();
+                throw;
+            }
+        }
+
+        ~Workers() { Close(); }
+
+        auto Reserve(NGIN::Execution::WorkItem item) noexcept
+        {
+            return m_jobs.Reserve(std::move(item));
+        }
+
+    private:
+        void Close() noexcept
+        {
+            m_stopping.store(true, std::memory_order_release);
+            m_jobs.Close();
+        }
+
+        void Run() noexcept
+        {
+            for (;;)
+            {
+                const auto generation = m_wake.Load();
+                if (m_jobs.RunOne())
+                    continue;
+                if (m_stopping.load(std::memory_order_acquire) && m_jobs.Outstanding() == 0)
+                    return;
+                m_wake.Wait(generation);
+            }
+        }
+
+        NGIN::Sync::AtomicCondition                m_wake;
+        NGIN::Execution::detail::CompletionQueue   m_jobs;
+        std::atomic<bool>                          m_stopping {false};
+        std::vector<NGIN::Execution::WorkerThread> m_threads;
+    };
+
     NativeFileBackend* GetNativeFileBackend(FileSystemDriver& driver) noexcept
     {
         return driver.HasNativeBackend() ? driver.m_nativeBackend.get() : nullptr;
@@ -58,7 +116,7 @@ namespace NGIN::IO::detail
     bool FileSystemDriver::HasWorkers() const noexcept
     {
         std::lock_guard lock(m_workerMutex);
-        return m_scheduler != nullptr;
+        return m_workers != nullptr;
     }
 
     NGIN::Execution::ScheduleResult FileSystemDriver::AcquireHandleOperation() noexcept
@@ -98,13 +156,13 @@ namespace NGIN::IO::detail
             return std::unexpected(retired.error());
         try
         {
-            if (!m_scheduler)
-                m_scheduler = std::make_shared<ThreadPoolScheduler>(m_options.workerThreads, m_options.queueDepthHint);
-            auto job = m_scheduler->ReserveCompletion(WorkItem(
+            if (!m_workers)
+                m_workers = std::make_unique<Workers>(m_options.workerThreads, m_options.queueDepthHint);
+            auto job = m_workers->Reserve(WorkItem(
                     [work = std::move(item), terminal = std::move(*retired)]() mutable noexcept {
                         work.Invoke();
                         work = {};
-                        terminal.Dispatch();
+                        terminal.Reset();
                     }));
             if (!job)
                 return std::unexpected(job.error());

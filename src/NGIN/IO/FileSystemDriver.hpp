@@ -2,7 +2,6 @@
 
 #include "RuntimeBackend.hpp"
 #include <NGIN/Execution/ExecutorRef.hpp>
-#include <NGIN/Execution/ThreadPoolScheduler.hpp>
 #include <NGIN/IO/Runtime.hpp>
 #include <atomic>
 #include <memory>
@@ -62,15 +61,17 @@ namespace NGIN::IO::detail
         void                            ReleaseHandleOperation() noexcept;
 
     private:
-        friend NativeFileBackend*                             GetNativeFileBackend(FileSystemDriver&) noexcept;
-        friend const NativeFileBackend*                       GetNativeFileBackend(const FileSystemDriver&) noexcept;
-        std::atomic<bool>                                     m_stopped {false};
-        Runtime&                                              m_runtime;
-        Options                                               m_options;
-        std::atomic<UInt32>                                   m_handleOperations {0};
-        ActiveBackend                                         m_backend {ActiveBackend::None};
-        mutable std::mutex                                    m_workerMutex;
-        std::shared_ptr<NGIN::Execution::ThreadPoolScheduler> m_scheduler;
-        std::shared_ptr<NativeFileBackend>                    m_nativeBackend;
+        class Workers;
+
+        friend NativeFileBackend*          GetNativeFileBackend(FileSystemDriver&) noexcept;
+        friend const NativeFileBackend*    GetNativeFileBackend(const FileSystemDriver&) noexcept;
+        std::atomic<bool>                  m_stopped {false};
+        Runtime&                           m_runtime;
+        Options                            m_options;
+        std::atomic<UInt32>                m_handleOperations {0};
+        ActiveBackend                      m_backend {ActiveBackend::None};
+        mutable std::mutex                 m_workerMutex;
+        std::unique_ptr<Workers>           m_workers;
+        std::shared_ptr<NativeFileBackend> m_nativeBackend;
     };
 }// namespace NGIN::IO::detail

@@ -10,10 +10,10 @@
 #include <chrono>
 #include <thread>
 
-TEST_CASE("File leaves transfer both pending and early outcomes to their context executor", "[IO][Placement]")
+TEST_CASE("File leaves return pending and early outcomes to the caller executor", "[IO][Placement]")
 {
     NGIN::Execution::CooperativeScheduler source, target;
-    auto                                  targetRef = NGIN::Execution::ExecutorRef::From(target);
+    auto                                  sourceRef = NGIN::Execution::ExecutorRef::From(source);
     int                                   metadata  = 42;
     NGIN::Async::TaskContext              parentContext(NGIN::Async::AsyncEnvironment {
                          .executor = NGIN::Execution::ExecutorRef::From(source),
@@ -59,9 +59,9 @@ TEST_CASE("File leaves transfer both pending and early outcomes to their context
             auto                        result = co_await filesystem.GetInfoAsync(leafContext, NGIN::IO::Path("/unmounted")).AsCompletion();
             REQUIRE((result.HasError() && result.Error().IsDomainError()));
         }
-        REQUIRE(targetRef.IsCurrent());
+        REQUIRE(sourceRef.IsCurrent());
         auto environment = co_await NGIN::Async::CurrentEnvironment();
-        REQUIRE(environment.executor == targetRef);
+        REQUIRE(environment.executor == sourceRef);
         REQUIRE(environment.metadata == &metadata);
         delivered = true;
     };

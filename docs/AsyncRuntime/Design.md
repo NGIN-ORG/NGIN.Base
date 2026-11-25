@@ -121,13 +121,13 @@ The following names describe target semantics; finalize their signatures before 
 
 | Operation | Contract |
 | --- | --- |
-| `StartsOn(executor, work)` | Start the inner computation on that execution resource and supply it as the inner default. The inner computation may subsequently transition. No implicit return to the caller's original executor. |
+| `StartsOn(executor, work)` | Start the inner computation on that execution resource and supply it as the inner default. The inner computation may subsequently transition. The caller resumes on its original executor. |
 | `ContinuesOn(executor, work)` | Start the inner computation under the incoming environment; deliver its terminal value, error, or stopped completion on the specified executor. |
 | `SwitchTo(executor)` | Move the current computation to that resource and make it the subsequent default, preserving logical context. May complete inline when already permitted there. |
 | `YieldNow()` | Defer the current computation through its current execution resource so other eligible work can progress. It must not optimize into an inline no-op. |
 
-Ordinary awaiting does not silently restore the pre-await execution resource. A thread-affine caller uses
-an explicit completion transition when calling work that may switch resources. A leaf I/O API documents
+Ordinary Task awaits preserve the pre-await executor. A caller opts into migration with SwitchTo or
+ContinuesOn. A helper can use either transition internally while its own caller retains affinity. A leaf I/O API documents
 its completion resource; backend threads must not arbitrarily run application continuations.
 
 ### 2.4 Inline dispatch and fairness

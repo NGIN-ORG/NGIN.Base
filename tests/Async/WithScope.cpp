@@ -20,7 +20,7 @@ TEST_CASE("WithScope preserves body outcomes and joins on exit", "[Async][Scope]
             throw std::runtime_error("body error");
         co_return 42;
     };
-    auto operationTask = WithScope<int>(context.GetEnvironment(), 2, body);
+    auto operationTask = WithScope<int>(2, body);
 
     TaskSupervisor<typename decltype(operationTask)::ErrorType> operationRoot(context.GetEnvironment(), 1);
 
@@ -62,7 +62,7 @@ TEST_CASE("WithScope stops and retires children before releasing owned captures"
             throw std::runtime_error("child admission failed");
         co_return;
     };
-    auto operationTask = WithScope(context.GetEnvironment(), 1, std::move(body));
+    auto operationTask = WithScope(1, std::move(body));
 
     TaskSupervisor<typename decltype(operationTask)::ErrorType> operationRoot(context.GetEnvironment(), 1);
 
@@ -96,7 +96,7 @@ TEST_CASE("WithScope retains move-only errors and applies body precedence", "[As
             co_return Completion<int, E>::DomainFailure(std::make_unique<int>(99));
         co_return 42;
     };
-    auto operationTask = WithScope<E>(context.GetEnvironment(), 2, body);
+    auto operationTask = WithScope<E>(2, body);
 
     TaskSupervisor<typename decltype(operationTask)::ErrorType> operationRoot(context.GetEnvironment(), 1);
 
@@ -135,9 +135,10 @@ TEST_CASE("WithScope preserves the supplied environment in body and children", "
             throw std::runtime_error("child admission failed");
         (void) co_await scope.Join();
     };
-    auto operationTask = WithScope(environment, 1, body);
+    const bool inherit = GENERATE(false, true);
+    auto operationTask = inherit ? WithScope(body) : WithScope(environment, 1, body);
 
-    TaskSupervisor<typename decltype(operationTask)::ErrorType> operationRoot(context.GetEnvironment(), 1);
+    TaskSupervisor<typename decltype(operationTask)::ErrorType> operationRoot(inherit ? environment : context.GetEnvironment(), 1);
 
     auto operation = operationRoot.Spawn(std::move(operationTask)).value();
     scheduler.RunUntilIdle();

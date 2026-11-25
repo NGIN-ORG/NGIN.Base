@@ -31,7 +31,7 @@ namespace
     }
 }// namespace
 
-TEST_CASE("Executor transitions deliver every outcome without restoring the original executor", "[Async][Transitions]")
+TEST_CASE("StartsOn restores the caller and ContinuesOn explicitly migrates it for every outcome", "[Async][Transitions]")
 {
     NGIN::Execution::CooperativeScheduler first(4), target(4), middle(4);
     auto                                  firstRef     = NGIN::Execution::ExecutorRef::From(first);
@@ -60,7 +60,7 @@ TEST_CASE("Executor transitions deliver every outcome without restoring the orig
         auto transitioned = terminal ? NGIN::Async::ContinuesOn(targetRef, std::move(child))
                                                                          : NGIN::Async::StartsOn(targetRef, std::move(child));
         auto result       = co_await transitioned.AsCompletion();
-        auto expected     = terminal || !switchInside ? targetRef : middleRef;
+        auto expected     = terminal ? targetRef : firstRef;
         REQUIRE(expected.IsCurrent());
         const auto environment = co_await NGIN::Async::CurrentEnvironment();
         REQUIRE(environment.executor == expected);
@@ -143,7 +143,7 @@ TEST_CASE("Ready void transitions preserve all terminal outcomes", "[Async][Tran
         auto task       = terminal ? NGIN::Async::ContinuesOn(targetRef, std::move(child))
                                                                        : NGIN::Async::StartsOn(targetRef, std::move(child));
         auto result     = co_await task.AsCompletion();
-        REQUIRE(targetRef.IsCurrent());
+        REQUIRE((terminal ? targetRef.IsCurrent() : first.IsCurrent()));
         if (channel == 0)
             REQUIRE(result.Succeeded());
         else if (channel == 1)
@@ -196,6 +196,47 @@ namespace
         bool IsCurrent() const noexcept { return scheduler.IsCurrent(); }
     };
 }// namespace
+
+TEST_CASE("A helper can migrate while its caller retains guaranteed return capacity", "[Async][Transitions][Shutdown]")
+{
+    using namespace NGIN::Async;
+    AdmissionGate caller;
+    NGIN::Execution::CooperativeScheduler worker;
+    const auto callerRef = NGIN::Execution::ExecutorRef::From(caller);
+    const auto workerRef = NGIN::Execution::ExecutorRef::From(worker);
+    TaskContext context(callerRef);
+    const bool observe = GENERATE(false, true);
+    bool resumed = false;
+    auto helper = [&]() -> Task<int> {
+        co_await ContinuesOn(workerRef, Task<void>::FromValue());
+        REQUIRE(workerRef.IsCurrent());
+        caller.open = false;
+        co_return 42;
+    };
+    auto parent = [&]() -> Task<void> {
+        if (observe)
+        {
+            auto result = co_await helper().AsCompletion();
+            REQUIRE(result.Value() == 42);
+        }
+        else
+        {
+            const int value = co_await helper();
+            REQUIRE(value == 42);
+        }
+        const auto environment = co_await CurrentEnvironment();
+        resumed = callerRef.IsCurrent() && environment.executor == callerRef;
+    };
+    TaskSupervisor<> owner(context.GetEnvironment(), 1);
+    auto operation = owner.Spawn(parent()).value();
+    caller.scheduler.RunUntilIdle();
+    worker.RunUntilIdle();
+    CHECK_FALSE(resumed);
+    caller.scheduler.RunUntilIdle();
+    REQUIRE(owner.TryJoin());
+    REQUIRE(operation.TakeResult().Succeeded());
+    REQUIRE(resumed);
+}
 
 TEST_CASE("ContinuesOn uses its admitted terminal slot after admission closes", "[Async][Transitions][Shutdown]")
 {

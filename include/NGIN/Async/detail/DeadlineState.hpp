@@ -31,7 +31,4 @@ namespace NGIN::Async::detail
         PromiseRuntimeCommon*              m_target {};
         NGIN::Execution::WorkItem          m_resume;
     };
-
-    [[nodiscard]] NGIN_EXECUTION_API std::expected<NGIN::Time::TimePoint, NGIN::Execution::ScheduleError>
-                                     DeadlineAfter(double nanoseconds) noexcept;
 }// namespace NGIN::Async::detail

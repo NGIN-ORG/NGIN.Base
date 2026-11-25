@@ -95,6 +95,7 @@ namespace NGIN::Async
             // one suspension in a chain can publish its next continuation.
             PromiseRuntimeCommon*     m_chainOwner {};
             void*                     m_sequentialTaskOwner {};
+            NGIN::Execution::CompletionReservation m_callerSlot {};
             static constexpr unsigned CHAIN_WORK_BUDGET = 256;
 
             [[nodiscard]] PromiseRuntimeCommon& ChainOwner() noexcept
@@ -122,10 +123,37 @@ namespace NGIN::Async
 
             [[nodiscard]] NGIN::Execution::ScheduleResult RebindExecutor(NGIN::Execution::ExecutorRef executor) noexcept
             {
-                auto result = ChainState().Rebind(executor);
-                if (result)
+                auto& state = ChainState();
+                if (executor == state.m_executor && state.m_taskContinuation.IsValid())
+                    return {};
+                if (m_callerSlot.IsValid() && executor == m_continuationTarget->m_environment.executor)
+                {
+                    RestoreCallerSlot();
                     m_environment.executor = executor;
-                return result;
+                    return {};
+                }
+                auto ticket = state.ReserveFor(executor);
+                if (!ticket)
+                    return std::unexpected(ticket.error());
+                ActivateExecutor(executor, std::move(*ticket));
+                return {};
+            }
+
+            // Retain the caller's already admitted slot only on the first departure
+            // from its executor. Returning must still work after admission closes.
+            void ActivateExecutor(NGIN::Execution::ExecutorRef executor, NGIN::Execution::CompletionReservation ticket) noexcept
+            {
+                auto& state = ChainState();
+                if (m_chainOwner && !m_callerSlot.IsValid() && executor != state.m_executor)
+                    m_callerSlot = std::move(state.m_taskContinuation);
+                state.Activate(executor, std::move(ticket));
+                m_environment.executor = executor;
+            }
+
+            void RestoreCallerSlot() noexcept
+            {
+                if (m_callerSlot.IsValid())
+                    ChainState().Activate(m_continuationTarget->m_environment.executor, std::move(m_callerSlot));
             }
 
             [[nodiscard]] bool CanTransfer() noexcept
@@ -162,8 +190,8 @@ namespace NGIN::Async
                 const auto continuation = CompleteContinuation();
                 auto*      target       = m_continuationTarget;
                 assert(target && continuation);
-                target->m_environment.executor = m_environment.executor;
-                const bool transfer            = CanTransfer();
+                RestoreCallerSlot();
+                const bool transfer = target->CanTransfer();
                 ReleaseExecutionReference(self);
                 target->ReleaseFrameReference(continuation);
                 if (transfer)
@@ -439,6 +467,7 @@ namespace NGIN::Async
                     return false;
                 }
 
+                RestoreCallerSlot();
                 if (m_execution && m_execution->m_terminalObserver)
                     m_execution->m_terminalObserver(m_execution->m_terminalContext);
 
@@ -1275,7 +1304,6 @@ namespace NGIN::Async
             const auto childHandle                        = handle_type::from_address(self.address());
             const auto parentHandle                       = std::coroutine_handle<ParentPromise>::from_address(continuation.address());
             auto&      child                              = childHandle.promise();
-            parentHandle.promise().m_environment.executor = child.m_environment.executor;
             if (child.m_sequentialTaskOwner && child.m_frameReferences.load(std::memory_order_acquire) > 1)
             {
                 auto* owner = static_cast<Task*>(child.m_sequentialTaskOwner);
@@ -1351,7 +1379,6 @@ namespace NGIN::Async
             std::coroutine_handle<ParentPromise> parentHandle =
                     std::coroutine_handle<ParentPromise>::from_address(continuation.address());
             promise_type& child                           = childHandle.promise();
-            parentHandle.promise().m_environment.executor = child.m_environment.executor;
 
             if (parentHandle.promise().m_finished.load(std::memory_order_acquire))
             {
@@ -1922,7 +1949,6 @@ namespace NGIN::Async
             const auto childHandle                        = handle_type::from_address(self.address());
             const auto parentHandle                       = std::coroutine_handle<ParentPromise>::from_address(continuation.address());
             auto&      child                              = childHandle.promise();
-            parentHandle.promise().m_environment.executor = child.m_environment.executor;
             if (child.m_sequentialTaskOwner && child.m_frameReferences.load(std::memory_order_acquire) > 1)
             {
                 auto* owner = static_cast<Task*>(child.m_sequentialTaskOwner);
@@ -1998,7 +2024,6 @@ namespace NGIN::Async
             std::coroutine_handle<ParentPromise> parentHandle =
                     std::coroutine_handle<ParentPromise>::from_address(continuation.address());
             promise_type& child                           = childHandle.promise();
-            parentHandle.promise().m_environment.executor = child.m_environment.executor;
 
             if (parentHandle.promise().m_finished.load(std::memory_order_acquire))
             {

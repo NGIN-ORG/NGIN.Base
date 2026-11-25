@@ -6,6 +6,8 @@
 
 #include <atomic>
 #include <latch>
+#include <limits>
+#include <optional>
 #include <thread>
 #include <vector>
 
@@ -34,11 +36,14 @@ namespace
             return {};
         }
 
-        NGIN::Execution::ScheduleResult ExecuteAt(NGIN::Execution::WorkItem item, NGIN::Time::TimePoint) noexcept
+        NGIN::Execution::ScheduleResult ExecuteAt(NGIN::Execution::WorkItem item, NGIN::Time::TimePoint at) noexcept
         {
+            lastDeadline = at;
             m_delayed.push_back(std::move(item));
             return {};
         }
+
+        std::optional<NGIN::Time::TimePoint> lastDeadline;
 
         [[nodiscard]] bool RunOne() noexcept
         {
@@ -232,6 +237,46 @@ TEST_CASE("CancelAfter schedules cancellation via executor")
     exec.RunUntilIdle();
 
     REQUIRE(src.IsCancellationRequested());
+}
+
+TEST_CASE("CancelAfter rejects non-finite durations before scheduling cancellation")
+{
+    using Limits = std::numeric_limits<double>;
+    const auto delay = GENERATE(Limits::quiet_NaN(), Limits::infinity(), -Limits::infinity());
+    ManualTimerExecutor             exec;
+    NGIN::Async::CancellationSource source;
+
+    auto result = source.CancelAfter(NGIN::Execution::ExecutorRef::From(exec), NGIN::Units::Seconds(delay));
+    REQUIRE_FALSE(result);
+    CHECK(result.error() == NGIN::Execution::ScheduleError::Rejected);
+    CHECK_FALSE(exec.lastDeadline.has_value());
+    CHECK_FALSE(source.IsCancellationRequested());
+}
+
+TEST_CASE("CancelAfter saturates positive delays beyond the clock range")
+{
+    const auto seconds = GENERATE(2.0e10, (std::numeric_limits<double>::max)());
+    ManualTimerExecutor             exec;
+    NGIN::Async::CancellationSource source;
+
+    REQUIRE(source.CancelAfter(NGIN::Execution::ExecutorRef::From(exec), NGIN::Units::Seconds(seconds)));
+    REQUIRE(exec.lastDeadline.has_value());
+    CHECK(exec.lastDeadline->ToNanoseconds() == (std::numeric_limits<NGIN::UInt64>::max)());
+    CHECK_FALSE(source.IsCancellationRequested());
+    exec.RunAllDelayed();
+    exec.RunUntilIdle();
+    CHECK(source.IsCancellationRequested());
+}
+
+TEST_CASE("CancelAfter cancels immediately for finite nonpositive delays")
+{
+    const auto delay = GENERATE(0.0, -1.0);
+    ManualTimerExecutor             exec;
+    NGIN::Async::CancellationSource source;
+
+    REQUIRE(source.CancelAfter(NGIN::Execution::ExecutorRef::From(exec), NGIN::Units::Seconds(delay)));
+    CHECK(source.IsCancellationRequested());
+    CHECK_FALSE(exec.lastDeadline.has_value());
 }
 
 TEST_CASE("Cancellation registration remains stable when its handle moves")

@@ -18,7 +18,7 @@ namespace
     }
 }// namespace
 
-TEST_CASE("StartsOn transfers the child placement to its parent", "[Async][Affinity]")
+TEST_CASE("StartsOn runs the child on its target and resumes its caller on the original executor", "[Async][Affinity]")
 {
     NGIN::Execution::CooperativeScheduler parentScheduler;
     NGIN::Execution::CooperativeScheduler childScheduler;
@@ -51,7 +51,7 @@ TEST_CASE("StartsOn transfers the child placement to its parent", "[Async][Affin
     childScheduler.RunUntilIdle();
     const bool resumedOnChildExecutor = continued;
     parentScheduler.RunUntilIdle();
-    REQUIRE(resumedOnChildExecutor);
+    REQUIRE_FALSE(resumedOnChildExecutor);
     REQUIRE(continued);
     REQUIRE(operationRoot.TryJoin());
     REQUIRE(operation.TakeResult().Value() == 42);

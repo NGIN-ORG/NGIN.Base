@@ -8,10 +8,10 @@
 #include <chrono>
 #include <thread>
 
-TEST_CASE("Network leaves transfer early and pending outcomes to their context executor", "[Net][Placement]")
+TEST_CASE("Network leaves return early and pending outcomes to the caller executor", "[Net][Placement]")
 {
     NGIN::Execution::CooperativeScheduler source, target;
-    auto                                  targetRef = NGIN::Execution::ExecutorRef::From(target);
+    auto                                  sourceRef = NGIN::Execution::ExecutorRef::From(source);
     NGIN::Async::TaskContext              parentContext(source);
     NGIN::Async::CancellationSource       cancellation;
     NGIN::Async::TaskContext              leafContext(target, cancellation.GetToken());
@@ -38,9 +38,9 @@ TEST_CASE("Network leaves transfer early and pending outcomes to their context e
             else
                 REQUIRE(result.HasValue());
         }
-        REQUIRE(targetRef.IsCurrent());
+        REQUIRE(sourceRef.IsCurrent());
         auto environment = co_await NGIN::Async::CurrentEnvironment();
-        REQUIRE(environment.executor == targetRef);
+        REQUIRE(environment.executor == sourceRef);
         delivered = true;
     };
     auto operationTask = parent();

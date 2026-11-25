@@ -159,13 +159,20 @@ namespace NGIN::IO::detail
                      (submissions.Outstanding() == 0 && completions.Outstanding() == 0 && operations.Outstanding() == 0 && timers.empty() && registrations.empty())));
         }
 
-        bool Batch()
+        void WaitForEvents(std::optional<NGIN::Time::TimePoint> deadline)
+        {
+            eventCount  = poller.Wait(events, deadline);
+            eventCursor = 0;
+        }
+
+        void PollAvailableEvents()
         {
             if (eventCursor == eventCount)
-            {
-                eventCount  = poller.Wait(events, NGIN::Time::MonotonicClock::Now());
-                eventCursor = 0;
-            }
+                WaitForEvents(NGIN::Time::MonotonicClock::Now());
+        }
+
+        void Batch()
+        {
             DispatchGuard context(loop);
             std::size_t   idleSources = 0;
             NGIN::Execution::detail::WorkBudget budget(options.batchSize);
@@ -220,24 +227,25 @@ namespace NGIN::IO::detail
                     changed.notify_all();
                 }
             }
-            // A full OS batch is not evidence that the readiness source is
-            // drained. Preserve the next batch before reporting host readiness.
-            if (eventCursor == eventCount)
-            {
-                eventCount  = poller.Wait(events, NGIN::Time::MonotonicClock::Now());
-                eventCursor = 0;
-            }
-            return HasReady();
         }
 
         void Drive(std::optional<NGIN::Time::TimePoint> stopDeadline = {})
         {
+            bool waited = false;
             for (;;)
             {
                 if (stopDeadline && NGIN::Time::MonotonicClock::Now() >= *stopDeadline)
                     return;
-                if (Batch())
+                // A blocking wait already polled the OS, even if it only found
+                // the control wake. Rescan readiness before another busy batch.
+                if (!waited)
+                    PollAvailableEvents();
+                Batch();
+                if (HasReady())
+                {
+                    waited = false;
                     continue;
+                }
                 std::optional<NGIN::Time::TimePoint> deadline;
                 {
                     std::lock_guard lock(mutex);
@@ -250,8 +258,8 @@ namespace NGIN::IO::detail
                     deadline = stopDeadline;
                 // Submission after the readiness/deadline snapshots posts a
                 // persistent wake. After draining it Batch always rescans queues.
-                eventCount  = poller.Wait(events, deadline);
-                eventCursor = 0;
+                WaitForEvents(deadline);
+                waited = true;
             }
         }
 
@@ -487,7 +495,11 @@ namespace NGIN::IO::detail
     bool RuntimeLoop::PollOnce()
     {
         Impl::DriveGuard driving(*m_impl, false);
-        return m_impl->Batch();
+        m_impl->PollAvailableEvents();
+        m_impl->Batch();
+        // Preserve the next OS batch before reporting readiness to the host.
+        m_impl->PollAvailableEvents();
+        return m_impl->HasReady();
     }
 
     void RuntimeLoop::Run(NGIN::Execution::WorkItem entered)

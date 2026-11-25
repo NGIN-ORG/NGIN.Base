@@ -10,6 +10,7 @@
 #include <atomic>
 #include <chrono>
 #include <future>
+#include <semaphore>
 #include <thread>
 #include <vector>
 
@@ -90,6 +91,7 @@ namespace
             char byte;
             readSucceeded = ::read(descriptors[0], &byte, 1) == 1;
             loop.Unwatch(identifier);
+            observed.release();
         }
         void Stop() noexcept override
         {
@@ -101,6 +103,7 @@ namespace
         RuntimeLoop&  loop;
         int           descriptors[2] {};
         std::uint64_t identifier {};
+        std::binary_semaphore observed {0};
         int           ready {};
         int           stops {};
         bool          readSucceeded {false};
@@ -707,6 +710,31 @@ TEST_CASE("Runtime loop dispatches work and readiness registered by its own call
     REQUIRE(followed);
     REQUIRE(handler->ready == 1);
     REQUIRE(handler->correctIdentifier);
+    REQUIRE(handler->readSucceeded);
+}
+
+TEST_CASE("Runtime run observes backend readiness registered during a queued callback", "[IO][Runtime][Wakeup]")
+{
+    RuntimeLoop        loop({.batchSize = 1});
+    auto               handler = std::make_shared<PipeHandler>(loop);
+    std::promise<bool> registered;
+    auto               registration = registered.get_future();
+    handler->Signal();
+    {
+        Driver driver(loop);
+        REQUIRE(loop.GetExecutor().Execute([&] {
+            const auto watched = loop.Watch(handler->descriptors[0], RuntimePoller::Read, handler);
+            if (watched)
+                handler->identifier = *watched;
+            registered.set_value(watched.has_value());
+        }));
+        REQUIRE(registration.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
+        REQUIRE(registration.get());
+        REQUIRE(handler->observed.try_acquire_for(std::chrono::seconds(5)));
+    }
+    REQUIRE(handler->ready == 1);
+    REQUIRE(handler->correctIdentifier);
+    REQUIRE(handler->correctAffinity);
     REQUIRE(handler->readSucceeded);
 }
 #endif

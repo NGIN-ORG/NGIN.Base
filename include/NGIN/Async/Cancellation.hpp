@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <condition_variable>
 #include <coroutine>
 #include <expected>
@@ -14,6 +15,7 @@
 #include <mutex>
 #include <new>
 #include <thread>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -22,7 +24,6 @@
 #include <NGIN/Execution/ExecutorRef.hpp>
 #include <NGIN/Sync/LockGuard.hpp>
 #include <NGIN/Sync/SpinLock.hpp>
-#include <NGIN/Time/MonotonicClock.hpp>
 #include <NGIN/Time/TimePoint.hpp>
 #include <NGIN/Units.hpp>
 #include <NGIN/Utilities/Callable.hpp>
@@ -33,6 +34,9 @@ namespace NGIN::Async
     {
         struct CancellationState;
         struct CancellationNode;
+
+        [[nodiscard]] NGIN_EXECUTION_API std::expected<NGIN::Time::TimePoint, NGIN::Execution::ScheduleError>
+                                         DeadlineAfter(double nanoseconds) noexcept;
     }// namespace detail
 
     /// @brief Callback invoked once when a cancellation registration fires.
@@ -344,6 +348,8 @@ namespace NGIN::Async
         }
 
         /// @brief Schedules cancellation after a duration.
+        /// @details Non-finite input is rejected. Finite nonpositive delays cancel immediately.
+        /// Positive delays that exceed the monotonic clock range use its last tick.
         template<typename TUnit>
             requires NGIN::Units::QuantityOf<NGIN::Units::TIME, TUnit>
         [[nodiscard]] NGIN::Execution::ScheduleResult CancelAfter(
@@ -355,22 +361,25 @@ namespace NGIN::Async
             if (!exec.IsValid())
                 return std::unexpected(NGIN::Execution::ScheduleError::InvalidExecutor);
 
-            const double nsDouble = NGIN::Units::UnitCast<NGIN::Units::Nanoseconds>(delay).GetValue();
-            if (nsDouble <= 0.0)
+            if (!std::isfinite(delay.GetValue()))
+                return std::unexpected(NGIN::Execution::ScheduleError::Rejected);
+
+            // Scale in floating point even when the supplied unit has integral storage.
+            using Rep = std::common_type_t<double, typename TUnit::ValueType>;
+            const auto seconds = TUnit::ConversionPolicy::ToBase(static_cast<Rep>(delay.GetValue()));
+            const auto nanoseconds = NGIN::Units::Nanoseconds::ConversionPolicy::FromBase(seconds);
+            if (nanoseconds <= 0)
             {
                 Cancel();
                 return {};
             }
 
-            const NGIN::UInt64 now = NGIN::Time::MonotonicClock::Now().ToNanoseconds();
-            NGIN::UInt64       add = static_cast<NGIN::UInt64>(nsDouble);
-            if (static_cast<double>(add) < nsDouble)
-            {
-                ++add;
-            }
-            const NGIN::UInt64 maximum = (std::numeric_limits<NGIN::UInt64>::max)();
-            const NGIN::UInt64 target  = add > maximum - now ? maximum : now + add;
-            return CancelAt(exec, NGIN::Time::TimePoint::FromNanoseconds(target));
+            // A finite input may overflow while scaling to nanoseconds.
+            constexpr auto lastTick = static_cast<Rep>((std::numeric_limits<NGIN::UInt64>::max)());
+            const auto deadline = detail::DeadlineAfter(static_cast<double>((std::min)(nanoseconds, lastTick)));
+            if (!deadline)
+                return std::unexpected(deadline.error());
+            return CancelAt(exec, *deadline);
         }
 
     private:

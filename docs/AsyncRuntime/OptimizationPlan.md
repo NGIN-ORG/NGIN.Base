@@ -2,9 +2,10 @@
 
 Date: 2026-09-29; reordered 2026-10-04.
 
-Status: Phase 0 and the Phase 1/3 checkpoint are complete; Phase 2 is complete for
-native transfers and blocked on a contract decision for fallback files and stat. See
-[Checkpoint report — 2026-10-04](#checkpoint-report--2026-10-04). T23 remains open.
+Status: Phase 0 and the Phase 1/3 checkpoint are complete. The file-path follow-up
+reduced startup and polling costs. Fallback transfer, stat, and historical
+fallback cold-open gates remain open, so T23 remains open.
+[File I/O follow-up](Phase2Files.md)
 This is follow-up work within **T23**, not a replacement acceptance contract.
 [Requirements.md](Requirements.md) and the original performance limits still apply.
 [Performance.md](Performance.md) records the current measurements and failures.
@@ -167,6 +168,12 @@ Result (2026-10-04): native read and write pass. Fallback read/write and file st
 still fail; their remaining cost is runtime-routed delivery, which the current
 cancellation contract requires (see the checkpoint report). Cold-open was not
 investigated.
+
+Follow-up (2026-11-24): the dedicated runtime eliminated empty polls around
+worker completions, and the file-service pool shed its timer thread. Native
+cold-open passes both references. Fallback cold-open passes the matched control
+and exceeds the historical limit. Fallback transfer and stat latency remain
+above their gates. [File I/O follow-up](Phase2Files.md)
 
 ## Phase 3 — Spawn/yield/join and ready UDP tails
 
@@ -455,7 +462,8 @@ unsuccessful experiments without discarding unrelated user work.
 - [x] Phase 0 event attribution, file-path bisect, and stated targets.
 - [x] Phase 1 suspended-receive checkpoint, or documented decision to retain it.
 - [ ] Phase 2 file-path checkpoint(s), or documented decision to retain them. Native
-  transfers done; fallback/stat awaits the delivery-contract decision.
+  transfers and cold-open pass. Fallback transfers, stat, and historical fallback
+  cold-open remain open.
 - [x] Phase 3 spawn/yield/join and ready-UDP tail checkpoint, or documented finding.
 - [ ] Phase 4 remaining transfer checkpoint(s), if required.
 - [ ] Phase 5 root storage checkpoint(s), optional and independent of the gates.
