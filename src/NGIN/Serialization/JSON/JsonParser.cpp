@@ -41,7 +41,9 @@ namespace NGIN::Serialization::JSON
                     m_overflow.push_back(member);
                 ++m_size;
             }
-            void resize(UIntSize size) noexcept
+            // Shrink-only: BudgetVector::resize may allocate and throw when growing,
+            // so a noexcept wrapper would terminate in that case.
+            void resize(UIntSize size)
             {
                 m_overflow.resize(size > m_inline.size() ? size - m_inline.size() : 0);
                 m_size = size;

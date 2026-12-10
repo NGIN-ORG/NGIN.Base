@@ -5,6 +5,7 @@
 // AVX-512F/BW/DQ/VL native-width backend operations. This header is included
 // by BackendTraits.hpp after the scalar and narrower backend definitions.
 
+#include <cstdint>
 #include <immintrin.h>
 
 namespace NGIN::SIMD::detail

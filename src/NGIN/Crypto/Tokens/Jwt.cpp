@@ -46,6 +46,16 @@ namespace NGIN::Crypto::Tokens
             return output;
         }
 
+        // Adds a possibly untrusted offset without invoking signed-overflow UB.
+        [[nodiscard]] constexpr NGIN::Int64 SaturatingAdd(NGIN::Int64 value, NGIN::Int64 delta) noexcept
+        {
+            if (delta > 0 && value > (std::numeric_limits<NGIN::Int64>::max)() - delta)
+                return (std::numeric_limits<NGIN::Int64>::max)();
+            if (delta < 0 && value < (std::numeric_limits<NGIN::Int64>::min)() - delta)
+                return (std::numeric_limits<NGIN::Int64>::min)();
+            return value + delta;
+        }
+
         [[nodiscard]] CryptoExpected<NGIN::Int64>
         JsonNumberToInt64(NGIN::Serialization::JSON::ValueView value) noexcept
         {
@@ -289,12 +299,14 @@ namespace NGIN::Crypto::Tokens
 
             const auto now  = policy.currentUnixTimeSeconds;
             const auto skew = policy.allowedClockSkewSeconds;
-            if (now != 0 && policy.validateExpiration && claims.hasExpirationTime && now > claims.expirationTime + skew)
+            if (now != 0 && policy.validateExpiration && claims.hasExpirationTime &&
+                now > SaturatingAdd(claims.expirationTime, skew))
             {
                 return std::unexpected(PolicyRejected());
             }
 
-            if (now != 0 && policy.validateNotBefore && claims.hasNotBefore && now + skew < claims.notBefore)
+            if (now != 0 && policy.validateNotBefore && claims.hasNotBefore &&
+                SaturatingAdd(now, skew) < claims.notBefore)
             {
                 return std::unexpected(PolicyRejected());
             }

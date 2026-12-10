@@ -9,6 +9,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <type_traits>
 
@@ -49,5 +50,32 @@ TEST_CASE("AllocationHelpers throws on allocator exhaustion", "[Memory][Allocati
 {
     NGIN::Memory::LinearAllocator arena {128};
     REQUIRE_THROWS_AS(NGIN::Memory::AllocateArray<OverAligned>(arena, 16), std::bad_alloc);
+}
+
+TEST_CASE("AllocationHelpers aligns the array header for small element types", "[Memory][AllocationHelpers]")
+{
+    // Regression: the header used to be aligned only to alignof(T), which is
+    // insufficient when alignof(T) < alignof(ArrayHeader) (e.g. T = char).
+    struct AlignmentRecordingAllocator : NGIN::Memory::SystemAllocator
+    {
+        mutable std::size_t lastAlignment {0};
+        void*               Allocate(std::size_t size, std::size_t alignment) noexcept
+        {
+            lastAlignment = alignment;
+            return NGIN::Memory::SystemAllocator::Allocate(size, alignment);
+        }
+        void Deallocate(void* ptr, std::size_t size, std::size_t alignment) noexcept
+        {
+            NGIN::Memory::SystemAllocator::Deallocate(ptr, size, alignment);
+        }
+    };
+
+    AlignmentRecordingAllocator alloc;
+    char*                       ptr = NGIN::Memory::AllocateArray<char>(alloc, 64);
+    REQUIRE(ptr != nullptr);
+    CHECK(alloc.lastAlignment >= alignof(NGIN::Memory::detail::ArrayHeader));
+    auto* header = reinterpret_cast<NGIN::Memory::detail::ArrayHeader*>(ptr) - 1;
+    CHECK((reinterpret_cast<std::uintptr_t>(header) % alignof(NGIN::Memory::detail::ArrayHeader)) == 0);
+    NGIN::Memory::DeallocateArray(alloc, ptr);
 }
 

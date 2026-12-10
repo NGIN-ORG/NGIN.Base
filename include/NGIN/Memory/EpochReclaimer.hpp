@@ -10,13 +10,14 @@
 
 #pragma once
 
+#include <NGIN/Defines.hpp>
+
 #include <atomic>
 #include <cstdint>
 #include <functional>
 #include <vector>
 #include <array>
 #include <thread>
-#include <cassert>
 
 namespace NGIN::Memory
 {
@@ -36,6 +37,7 @@ namespace NGIN::Memory
             std::atomic<std::uint64_t> activeEpoch {0};// 0 == inactive
             std::vector<RetiredNode>   pending;
             bool                       reclaiming = false;// local-thread only
+            std::uint32_t              guardDepth = 0;// nesting depth of Guards; local-thread only
         };
 
         static EpochReclaimer& Instance()
@@ -95,8 +97,9 @@ namespace NGIN::Memory
 
             // Allocate a fresh slot each time a brand new OS thread first touches the reclaimer.
             // (Previous reuse scheme had a benign data race allowing two threads to pick the same inactive record.)
-            auto slot = recordCount.fetch_add(1, std::memory_order_acq_rel);
-            assert(slot < kMaxThreads && "Exceeded EpochReclaimer thread slot capacity (increase kMaxThreads)");
+            const auto slot = recordCount.fetch_add(1, std::memory_order_acq_rel);
+            if (slot >= kMaxThreads)// Do not rely on assert() alone: it disappears under NDEBUG.
+                NGIN_ABORT("EpochReclaimer exceeded thread slot capacity (increase kMaxThreads)");
             tr = new ThreadRecord();
 
             // reserve some space to avoid realloc churn
@@ -110,12 +113,16 @@ namespace NGIN::Memory
         void Enter()
         {
             auto& rec = threadRecord();
-            auto  ge  = globalEpoch.load(std::memory_order_acquire);
+            if (rec.guardDepth++ != 0)
+                return;// Outer guard already announced this thread; keep its epoch.
+            auto ge = globalEpoch.load(std::memory_order_acquire);
             rec.activeEpoch.store(ge, std::memory_order_release);
         }
         void Leave()
         {
             auto& rec = threadRecord();
+            if (rec.guardDepth == 0 || --rec.guardDepth != 0)
+                return;// Inner guard exited; thread is still protected by an outer guard.
             rec.activeEpoch.store(0, std::memory_order_release);
         }
 

@@ -9,7 +9,6 @@
 #include <NGIN/Crypto/Result.hpp>
 #include <NGIN/Crypto/Types.hpp>
 
-#include <initializer_list>
 #include <string>
 #include <string_view>
 
@@ -75,8 +74,8 @@ namespace NGIN::Crypto::Tokens
         bool                                    requireExpiration {true};
         bool                                    validateExpiration {true};
         bool                                    validateNotBefore {true};
-        std::initializer_list<std::string_view> requiredClaims;
-        JwtParseOptions                         parseOptions {};
+        NGIN::Containers::Vector<std::string_view> requiredClaims;
+        JwtParseOptions                             parseOptions {};
     };
 
     /// @brief Parses a compact JWT without authenticating its signature or claims.

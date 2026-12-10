@@ -1,17 +1,18 @@
 #pragma once
 
+#include <cstddef>
 #include <semaphore>
 
 namespace NGIN::Sync
 {
     /// @brief A simple semaphore wrapper.
-    template<int MaxCount = std::counting_semaphore<>::max()>
+    template<std::ptrdiff_t MaxCount = std::counting_semaphore<>::max()>
     class Semaphore
     {
     public:
         /// @brief Constructs a semaphore with a given number of initial permits.
         /// @param count The initial number of permits available.
-        explicit Semaphore(int count = MaxCount) noexcept
+        explicit Semaphore(std::ptrdiff_t count = MaxCount) noexcept
             : semaphore(count)
         {
         }

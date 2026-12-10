@@ -151,6 +151,33 @@ TEST_CASE("Any move semantics transfer ownership")
     REQUIRE(NonTrivial::destructions == NonTrivial::instances);
 }
 
+TEST_CASE("Any moves a throwing-move type through heap storage")
+{
+    struct ThrowingMove
+    {
+        int counter {0};
+        ThrowingMove()                               = default;
+        ThrowingMove(const ThrowingMove&)            = delete;
+        ThrowingMove& operator=(const ThrowingMove&) = delete;
+        ThrowingMove(ThrowingMove&& other) noexcept(false) : counter(other.counter + 1)
+        {
+            throw std::runtime_error("boom");
+        }
+        ThrowingMove& operator=(ThrowingMove&&) noexcept(false) = delete;
+        ~ThrowingMove()                                        = default;
+    };
+
+    NGIN::Utilities::Any<> source;
+    source.Emplace<ThrowingMove>();
+    // A type whose move can throw must not live inline: Any's move is noexcept.
+    CHECK_FALSE(source.IsInline());
+
+    NGIN::Utilities::Any<> destination(std::move(source));
+    CHECK(destination.HasValue());
+    CHECK(destination.Is<ThrowingMove>());
+    CHECK_FALSE(source.HasValue());
+}
+
 TEST_CASE("Any copy constructor duplicates copyable types")
 {
     NGIN::Utilities::Any<> any;

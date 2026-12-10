@@ -83,8 +83,16 @@ namespace NGIN::Utilities
             using Storage    = AnyStorage<SboSize>;
             using Descriptor = AnyTypeDescriptor<SboSize, Allocator, TypeIdPolicy>;
 
+            // Any's move operations are noexcept (they depend only on the allocator), so inline
+            // storage is only used for types whose move path cannot throw. Move() prefers the
+            // move constructor, falls back to copy, then to memcpy for trivially copyable types.
+            static constexpr bool InlineTransferIsNothrow =
+                    std::is_move_constructible_v<Stored>
+                            ? std::is_nothrow_move_constructible_v<Stored>
+                            : (std::is_copy_constructible_v<Stored> ? std::is_nothrow_copy_constructible_v<Stored>
+                                                                   : std::is_trivially_copyable_v<Stored>);
             static constexpr bool FitsInline =
-                    (sizeof(Stored) <= SboSize) && (alignof(Stored) <= alignof(std::max_align_t));
+                    (sizeof(Stored) <= SboSize) && (alignof(Stored) <= alignof(std::max_align_t)) && InlineTransferIsNothrow;
 
             static void Destroy(Storage& storage, Allocator& allocator) noexcept
             {
@@ -781,18 +789,22 @@ namespace NGIN::Utilities
     private:
         void MoveFrom(Any&& other)
         {
-            m_descriptor = other.m_descriptor;
-            if (m_descriptor == nullptr)
+            const Descriptor* descriptor = other.m_descriptor;
+            if (descriptor == nullptr)
                 return;
-            if (m_descriptor->storesInline)
+            if (descriptor->storesInline)
             {
-                m_descriptor->move(m_storage, other.m_storage);
+                // Construct the payload first; publish the descriptor only once construction
+                // succeeded. Otherwise a throwing move would leave this Any "engaged" over
+                // unconstructed storage and the destructor would destroy a non-object.
+                descriptor->move(m_storage, other.m_storage);
             }
             else
             {
                 m_storage.heapPtr       = other.m_storage.heapPtr;
                 other.m_storage.heapPtr = nullptr;
             }
+            m_descriptor       = descriptor;
             other.m_descriptor = nullptr;
         }
 

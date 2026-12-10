@@ -255,6 +255,9 @@ namespace NGIN::Containers::detail
     {
         struct HazardRecord
         {
+            // Holds the pointers a reader is currently using: the table plus the bucket
+            // chain being walked. The chain slot is intentionally reused as a scan advances
+            // to the next bucket (earlier buckets are no longer accessed), so two slots suffice.
             std::atomic<void*> table {nullptr};
             std::atomic<void*> chain {nullptr};
             HazardRecord*      next {nullptr};
@@ -288,6 +291,9 @@ namespace NGIN::Containers::detail
             template<class T>
             [[nodiscard]] T* Protect(const std::atomic<T*>& pointer) noexcept
             {
+                // First protection pins the table, later ones pin the bucket chain currently
+                // being walked; reusing the chain slot is correct because earlier buckets are
+                // no longer accessed once the scan advances.
                 auto& hazard = m_protectCount++ == 0 ? m_record.table : m_record.chain;
                 T*    candidate {nullptr};
                 do

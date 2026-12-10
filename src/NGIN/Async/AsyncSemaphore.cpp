@@ -238,7 +238,12 @@ namespace NGIN::Async
                 ++m_count;
                 return;
             }
-            waiter = m_head->shared_from_this();
+            // Queued waiters are kept alive by their delivery reservation; locking the weak
+            // reference is noexcept, unlike shared_from_this() which can throw bad_weak_ptr.
+            waiter = m_head->weak_from_this().lock();
+            assert(waiter && "queued AsyncSemaphore waiter lost its owning reference");
+            if (!waiter)
+                return;
             Remove(*waiter);
             waiter->outcome = Waiter::Outcome::Acquired;
         }

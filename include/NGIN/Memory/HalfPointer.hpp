@@ -2,7 +2,8 @@
 /// @brief Compact pointer representation using a 32-bit offset from a caller-provided base.
 #pragma once
 
-#include <cassert>
+#include <NGIN/Defines.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -28,10 +29,14 @@ namespace NGIN::Memory
         /// @param ptr Address at or after `base` and within 32-bit offset range.
         inline HalfPointer(void* base, void* ptr)
         {
-            assert(ptr >= base && "Pointer must be within the heap");
-            const std::uintptr_t diff = static_cast<std::uintptr_t>(reinterpret_cast<const std::byte*>(ptr) -
-                                                                    reinterpret_cast<const std::byte*>(base));
-            assert(diff <= std::numeric_limits<UInt32>::max() && "HalfPointer offset overflow");
+            // Compare as integers: relational comparison of unrelated void* values is unspecified.
+            const std::uintptr_t baseAddress = reinterpret_cast<std::uintptr_t>(base);
+            const std::uintptr_t ptrAddress  = reinterpret_cast<std::uintptr_t>(ptr);
+            if (ptrAddress < baseAddress)
+                NGIN_ABORT("HalfPointer requires ptr to be at or after base");
+            const std::uintptr_t diff = ptrAddress - baseAddress;
+            if (diff > std::numeric_limits<UInt32>::max())
+                NGIN_ABORT("HalfPointer offset overflow");
             offset = static_cast<UInt32>(diff);
         }
 

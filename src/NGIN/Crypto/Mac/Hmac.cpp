@@ -4,6 +4,7 @@
 #include <NGIN/Crypto/Mac/HmacSha256.hpp>
 #include <NGIN/Crypto/Mac/HmacSha512.hpp>
 #include <NGIN/Crypto/Memory/ConstantTime.hpp>
+#include <NGIN/Crypto/Memory/ZeroMemory.hpp>
 
 namespace NGIN::Crypto::Mac
 {
@@ -69,7 +70,13 @@ namespace NGIN::Crypto::Mac
         }
 
         auto computed = MakeByteBuffer(MacTagSize(algorithm));
-        auto result   = MacInto(context, algorithm, key, input, ByteSpan {computed.data(), computed.Size()});
+        // Wipe the computed tag on every exit path; it is secret-equivalent material.
+        struct TagWipe
+        {
+            ByteBuffer& tag;
+            ~TagWipe() { NGIN::Crypto::Memory::SecureZero(ByteSpan {tag.data(), tag.Size()}); }
+        } tagWipe {computed};
+        auto result = MacInto(context, algorithm, key, input, ByteSpan {computed.data(), computed.Size()});
         if (!result.has_value())
         {
             return std::unexpected(std::move(result).error());

@@ -8,7 +8,6 @@
 #include <NGIN/Crypto/Result.hpp>
 #include <NGIN/Crypto/Types.hpp>
 
-#include <initializer_list>
 #include <string>
 #include <string_view>
 
@@ -54,10 +53,10 @@ namespace NGIN::Crypto::Tokens
     /// @brief Footer, implicit assertion, and required-claim policy used during validation.
     struct PasetoValidationPolicy
     {
-        ConstByteSpan                           expectedFooter {};
-        ConstByteSpan                           implicitAssertion {};
-        std::initializer_list<std::string_view> requiredClaims;
-        PasetoParseOptions                      parseOptions {};
+        ConstByteSpan                               expectedFooter {};
+        ConstByteSpan                               implicitAssertion {};
+        NGIN::Containers::Vector<std::string_view> requiredClaims;
+        PasetoParseOptions                          parseOptions {};
     };
 
     /// @brief Footer, implicit assertion, and resource limits used while sealing a local token.

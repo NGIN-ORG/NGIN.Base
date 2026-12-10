@@ -55,6 +55,25 @@ namespace NGIN::Crypto::Tokens
             return CryptoError {CryptoErrorCode::InvalidKey};
         }
 
+        // Wipes derived key material when it leaves scope, including on early error returns.
+        class KeyMaterialWipe
+        {
+        public:
+            KeyMaterialWipe(ByteBuffer& encryptionMaterial, ByteBuffer& authKey) noexcept
+                : m_encryptionMaterial(encryptionMaterial), m_authKey(authKey) {}
+            KeyMaterialWipe(const KeyMaterialWipe&)            = delete;
+            KeyMaterialWipe& operator=(const KeyMaterialWipe&) = delete;
+            ~KeyMaterialWipe()
+            {
+                NGIN::Crypto::Memory::SecureZero(ByteSpan {m_encryptionMaterial.data(), m_encryptionMaterial.Size()});
+                NGIN::Crypto::Memory::SecureZero(ByteSpan {m_authKey.data(), m_authKey.Size()});
+            }
+
+        private:
+            ByteBuffer& m_encryptionMaterial;
+            ByteBuffer& m_authKey;
+        };
+
         [[nodiscard]] bool StartsWith(std::string_view text, std::string_view prefix) noexcept
         {
             return text.size() >= prefix.size() && text.substr(0, prefix.size()) == prefix;
@@ -595,6 +614,7 @@ namespace NGIN::Crypto::Tokens
 
         auto encryptionMaterial = MakeByteBuffer(PASETO_V4_LOCAL_KEY_BYTES + PASETO_V4_LOCAL_COUNTER_NONCE_BYTES);
         auto authKey            = MakeByteBuffer(PASETO_V4_LOCAL_TAG_BYTES);
+        const KeyMaterialWipe keyMaterialWipe {encryptionMaterial, authKey};
         auto derived            = DerivePasetoV4LocalKeys(
                 key,
                 nonce,
@@ -622,13 +642,11 @@ namespace NGIN::Crypto::Tokens
         NGIN::Crypto::Memory::SecureZero(ByteSpan {authKey.data(), authKey.Size()});
         if (!tagResult.has_value())
         {
-            NGIN::Crypto::Memory::SecureZero(ByteSpan {encryptionMaterial.data(), encryptionMaterial.Size()});
             return std::unexpected(std::move(tagResult).error());
         }
 
         if (!NGIN::Crypto::Memory::ConstantTimeEqual(ConstByteSpan {computedTag.data(), computedTag.Size()}, tag))
         {
-            NGIN::Crypto::Memory::SecureZero(ByteSpan {encryptionMaterial.data(), encryptionMaterial.Size()});
             NGIN::Crypto::Memory::SecureZero(ByteSpan {computedTag.data(), computedTag.Size()});
             return std::unexpected(CryptoError {CryptoErrorCode::AuthenticationFailed});
         }
@@ -640,7 +658,6 @@ namespace NGIN::Crypto::Tokens
                 counterNonceBytes,
                 ciphertext,
                 ByteSpan {plaintext.data(), plaintext.Size()});
-        NGIN::Crypto::Memory::SecureZero(ByteSpan {encryptionMaterial.data(), encryptionMaterial.Size()});
         if (!opened.has_value())
         {
             NGIN::Crypto::Memory::SecureZero(ByteSpan {plaintext.data(), plaintext.Size()});
@@ -715,6 +732,7 @@ namespace NGIN::Crypto::Tokens
 
         auto encryptionMaterial = MakeByteBuffer(PASETO_V4_LOCAL_KEY_BYTES + PASETO_V4_LOCAL_COUNTER_NONCE_BYTES);
         auto authKey            = MakeByteBuffer(PASETO_V4_LOCAL_TAG_BYTES);
+        const KeyMaterialWipe keyMaterialWipe {encryptionMaterial, authKey};
         auto derived            = DerivePasetoV4LocalKeys(
                 key,
                 ConstByteSpan {nonce.data(), nonce.Size()},
@@ -737,10 +755,8 @@ namespace NGIN::Crypto::Tokens
                 counterNonceBytes,
                 StringBytes(payloadJson),
                 ByteSpan {ciphertext.data(), ciphertext.Size()});
-        NGIN::Crypto::Memory::SecureZero(ByteSpan {encryptionMaterial.data(), encryptionMaterial.Size()});
         if (!encrypted.has_value())
         {
-            NGIN::Crypto::Memory::SecureZero(ByteSpan {authKey.data(), authKey.Size()});
             NGIN::Crypto::Memory::SecureZero(ByteSpan {ciphertext.data(), ciphertext.Size()});
             return std::unexpected(std::move(encrypted).error());
         }

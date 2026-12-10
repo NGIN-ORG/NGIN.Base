@@ -111,26 +111,31 @@ namespace NGIN::Memory
     {
         if (count == 0)
             return nullptr;
-        constexpr std::size_t AAlign = alignof(T);
-        // Layout: raw: [ ... | header | (optional padding < AAlign) | elements ... ]
+        constexpr std::size_t AAlign       = alignof(T);
+        // The header sits immediately before the element region, so the region must be aligned
+        // for both the elements and the header. Otherwise (e.g. T = char) the header could be
+        // misaligned for allocators that honour only the requested alignment.
+        constexpr std::size_t HeaderAlign  = alignof(detail::ArrayHeader);
+        constexpr std::size_t RegionAlign  = AAlign > HeaderAlign ? AAlign : HeaderAlign;
+        // Layout: raw: [ ... | header | (optional padding < RegionAlign) | elements ... ]
         // We align the ELEMENT region; header lives immediately before elements.
         if (count > (std::numeric_limits<std::size_t>::max() / sizeof(T)))
             throw std::bad_alloc();
         const std::size_t bytesForElems = count * sizeof(T);
-        if (bytesForElems > std::numeric_limits<std::size_t>::max() - sizeof(detail::ArrayHeader) - (AAlign - 1))
+        if (bytesForElems > std::numeric_limits<std::size_t>::max() - sizeof(detail::ArrayHeader) - (RegionAlign - 1))
             throw std::bad_alloc();
-        const std::size_t rawSizeInBytes = bytesForElems + sizeof(detail::ArrayHeader) + (AAlign - 1);
-        void*             raw            = alloc.Allocate(rawSizeInBytes, AAlign);
+        const std::size_t rawSizeInBytes = bytesForElems + sizeof(detail::ArrayHeader) + (RegionAlign - 1);
+        void*             raw            = alloc.Allocate(rawSizeInBytes, RegionAlign);
         if (!raw)
             throw std::bad_alloc();
         std::byte*     base         = static_cast<std::byte*>(raw);
         std::uintptr_t afterHeader  = reinterpret_cast<std::uintptr_t>(base + sizeof(detail::ArrayHeader));
-        std::uintptr_t alignedAddr  = (afterHeader + (AAlign - 1)) & ~(static_cast<std::uintptr_t>(AAlign) - 1);
+        std::uintptr_t alignedAddr  = (afterHeader + (RegionAlign - 1)) & ~(static_cast<std::uintptr_t>(RegionAlign) - 1);
         T*             arr          = reinterpret_cast<T*>(alignedAddr);
         auto*          header       = reinterpret_cast<detail::ArrayHeader*>(arr) - 1;// header lives immediately before array
         header->rawBase             = raw;
         header->rawSizeInBytes      = rawSizeInBytes;
-        header->rawAlignmentInBytes = AAlign;
+        header->rawAlignmentInBytes = RegionAlign;
         header->count               = count;
         header->magic               = detail::ArrayHeader::MAGIC;
         return arr;
