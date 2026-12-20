@@ -35,6 +35,7 @@ namespace NGIN::Net::detail
         NativeHandle                   VisibleNative() const noexcept;
         bool                           IsClosing() const noexcept { return m_closing.load(std::memory_order_acquire); }
         NGIN::Async::CancellationToken CloseToken() const noexcept { return m_close.GetToken(); }
+        NetExpected<Endpoint>          LocalEndpoint() noexcept;
         bool                           RequestClose() noexcept;
         // WinSock has no FIONBIO query. Platform mode setters keep this state
         // consistent; imported native handles must establish their mode first.

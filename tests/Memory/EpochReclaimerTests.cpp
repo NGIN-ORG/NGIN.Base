@@ -57,3 +57,45 @@ TEST_CASE("Nested EpochReclaimer guards keep the thread active until the outermo
     reclaimer.ForceDrain();
     CHECK(Tracked::destroyed == 1);
 }
+
+#include <thread>
+#include <vector>
+
+TEST_CASE("A worker's pending retirements survive exit and remain protected", "[Memory][EpochReclaimer]")
+{
+    using Domain = NGIN::Memory::EpochReclaimer;
+    auto& domain = Domain::Instance();
+    int   calls  = 0;
+    {
+        Domain::Guard reader;
+        std::thread([&] {
+            domain.Retire(&calls, [&](void*) {
+                ++calls;
+                domain.Retire(&calls, [&](void*) { ++calls; });
+            });
+        }).join();
+        domain.ForceDrain();
+        CHECK(calls == 0);
+    }
+    std::thread([&] { domain.ForceDrain(); }).join();
+    CHECK(calls == 1);
+    domain.ForceDrain();
+    domain.ForceDrain();
+    CHECK(calls == 2);
+}
+
+TEST_CASE("Guard capacity follows live guards rather than thread history", "[Memory][EpochReclaimer]")
+{
+    using Domain = NGIN::Memory::EpochReclaimer;
+    for (int i = 0; i < 4100; ++i)
+        std::thread([] { Domain::Guard reader; }).join();
+
+    std::vector<Domain::Guard> readers(4100);
+    int                        calls = 0;
+    Domain::Instance().Retire(&calls, [&](void*) { ++calls; });
+    Domain::Instance().ForceDrain();
+    CHECK(calls == 0);
+    readers.clear();
+    Domain::Instance().ForceDrain();
+    CHECK(calls == 1);
+}

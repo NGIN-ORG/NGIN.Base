@@ -17,12 +17,6 @@
 #include <thread>
 #include <vector>
 
-#if defined(_WIN32)
-#include <winsock2.h>
-#else
-#include <arpa/inet.h>
-#include <sys/socket.h>
-#endif
 #if defined(__linux__)
 #include <sys/resource.h>
 #endif
@@ -46,16 +40,9 @@ namespace
 
     Net::Endpoint BoundEndpoint(Net::UdpSocket& socket)
     {
-        sockaddr_in address {};
-#if defined(_WIN32)
-        int          length = sizeof(address);
-        const SOCKET native = static_cast<SOCKET>(socket.Handle().Native());
-#else
-        socklen_t length = sizeof(address);
-        const int native = static_cast<int>(socket.Handle().Native());
-#endif
-        Require(::getsockname(native, reinterpret_cast<sockaddr*>(&address), &length) == 0, "endpoint lookup failed");
-        return {Net::IpAddress::LoopbackV4(), ntohs(address.sin_port)};
+        const auto local = socket.Handle().LocalEndpoint();
+        Require(local.has_value(), "endpoint lookup failed");
+        return local.value();
     }
 
     Async::Task<void> Barrier(Async::TaskContext& context)

@@ -32,6 +32,21 @@ namespace NGIN::Net::detail
         return IsClosing() ? Invalid : m_native.load(std::memory_order_acquire);
     }
 
+    NetExpected<Endpoint> SocketState::LocalEndpoint() noexcept
+    {
+        std::lock_guard lock(m_mutex);
+        const auto      native = VisibleNative();
+        if (native == Invalid)
+            return Utilities::Unexpected(NetError {NetErrorCode::Disconnected});
+        sockaddr_storage address {};
+        socklen_t        length = sizeof(address);
+        if (::getsockname(static_cast<NativeSocket>(native), reinterpret_cast<sockaddr*>(&address), &length) != 0)
+            return Utilities::Unexpected(LastError());
+        if (address.ss_family != AF_INET && address.ss_family != AF_INET6)
+            return Utilities::Unexpected(NetError {NetErrorCode::AddressFamilyNotSupported});
+        return FromSockAddr(address, length);
+    }
+
     bool SocketState::RequestClose() noexcept
     {
         NativeHandle retired = Invalid;
@@ -153,6 +168,13 @@ namespace NGIN::Net
     {
         return m_state ? m_state->VisibleNative() : detail::SocketState::Invalid;
     }
+    NetExpected<Endpoint> SocketHandle::LocalEndpoint() const noexcept
+    {
+        if (!m_state)
+            return Utilities::Unexpected(NetError {NetErrorCode::Disconnected});
+        return m_state->LocalEndpoint();
+    }
+
     void SocketHandle::Close() noexcept
     {
         (void) detail::CloseSocket(*this);

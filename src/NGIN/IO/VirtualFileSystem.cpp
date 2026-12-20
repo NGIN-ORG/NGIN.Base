@@ -1,5 +1,7 @@
 #include <NGIN/Async/ExecutorTransitions.hpp>
 #include <NGIN/IO/VirtualFileSystem.hpp>
+#include <cerrno>
+#include <stdexcept>
 
 #include <NGIN/Utilities/Expected.hpp>
 
@@ -16,9 +18,7 @@ namespace NGIN::IO
         {
             IOError error;
             error.code          = code;
-            error.path          = path;
-            error.secondaryPath = secondary;
-            error.message       = message;
+            error.SetContext(message, path, secondary);
             return error;
         }
 
@@ -499,13 +499,14 @@ namespace NGIN::IO
         return m_mountPoint;
     }
 
-    bool LocalMount::CanResolve(const Path& virtualPath) const noexcept
+    bool LocalMount::CanResolve(const Path& virtualPath) const
     {
         Path normalized = virtualPath.LexicallyNormal();
         return normalized.StartsWith(m_mountPoint.virtualPrefix);
     }
 
     Result<Path> LocalMount::Translate(const Path& virtualPath) noexcept
+    try
     {
         Path normalized = virtualPath.LexicallyNormal();
         if (!normalized.StartsWith(m_mountPoint.virtualPrefix))
@@ -535,9 +536,16 @@ namespace NGIN::IO
         }
 
         return Result<Path>(std::move(out));
+    } catch (const std::bad_alloc&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+    } catch (const std::length_error&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
     }
 
     Result<Path> LocalMount::Virtualize(const Path& realPath) noexcept
+    try
     {
         Path normalized = realPath.LexicallyNormal();
         Path root       = m_realRoot;
@@ -580,6 +588,12 @@ namespace NGIN::IO
             out.Append(suffix);
         out.Normalize();
         return Result<Path>(std::move(out));
+    } catch (const std::bad_alloc&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+    } catch (const std::length_error&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
     }
 
     IFileSystem& LocalMount::GetFileSystem() noexcept
@@ -621,6 +635,7 @@ namespace NGIN::IO
     }
 
     Result<VirtualFileSystem::ResolvedMount> VirtualFileSystem::ResolvePath(const Path& virtualPath) noexcept
+    try
     {
         for (auto& mount: m_mounts)
         {
@@ -638,6 +653,16 @@ namespace NGIN::IO
             return Result<ResolvedMount>(std::move(out));
         }
         return Result<ResolvedMount>(NGIN::Utilities::Unexpected<IOError>(MakeError(IOErrorCode::NotFound, "no mount for virtual path", virtualPath)));
+    } catch (const std::bad_alloc&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+    } catch (const std::length_error&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
+    } catch (...)
+    {
+        // Mount selection is user-provided. Do not retry a different mount.
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError});
     }
 
     Result<bool> VirtualFileSystem::Exists(const Path& path) noexcept

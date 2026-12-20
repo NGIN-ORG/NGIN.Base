@@ -144,6 +144,7 @@ namespace NGIN::IO
         /// Flush the source file contents before the atomic name replacement.
         bool flushSource {false};
         /// Flush the destination parent directory after replacement.
+        /// A failed post-rename flush leaves the new destination in place.
         bool flushParentDirectory {false};
     };
 

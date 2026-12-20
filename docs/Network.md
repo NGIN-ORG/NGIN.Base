@@ -322,3 +322,25 @@ Important types:
 
 The public headers and tests are the source of truth for behavior not covered
 by this guide.
+
+## Local endpoints and framed streams
+
+After binding TCP or UDP to port zero, use
+`socket.Handle().LocalEndpoint()` and check its `NetExpected<Endpoint>`.
+The query holds the socket state lock during the native call and preserves
+IPv6 scope IDs. An empty, moved-from or closing handle returns
+`Disconnected`. Before binding, the OS may return a wildcard endpoint with
+port zero or a native error. Synchronize moves with other handle access.
+
+Serialize calls on a `LengthPrefixedMessageStream`, including explicit close.
+Keep the stream and both buffer objects alive through completion. A returned
+span borrows the receive storage until reuse or release. The framing filter
+does not support overlapping a read with a write, even on a full-duplex socket.
+
+Invalid buffer metadata faults before reading. An incoming length larger than
+capacity returns `MessageTooLarge` and closes both directions without draining
+the body. EOF, zero write progress, or any interruption after a prefix was
+transferred also closes both directions. The original error or stop reaches
+the caller. Later frame operations return `Disconnected`. Close is idempotent.
+A stop before transfer leaves the frame boundary intact. Never resume the
+payload through the underlying stream after a framing failure.

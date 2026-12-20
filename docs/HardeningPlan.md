@@ -1,5 +1,9 @@
 # NGIN.Base Correctness Hardening Plan
 
+This document preserves the original review criteria. The current competition
+API is `Race`. See [the async guide](Async.md) and [release evidence](ReleaseReadiness.md)
+for the implemented ownership rules and remaining checks.
+
 ## Purpose
 
 This plan turns the review of `NGIN.Base` at commit `c0215e5` into a staged

@@ -13,6 +13,7 @@ set(NGIN_BASE_CRYPTO_AVAILABLE_ALGORITHMS random)
 
 set(NGIN_BASE_FOUNDATION_SOURCES
   ${NGIN_BASE_ROOT_DIR}/src/CoreInit.cpp
+  ${NGIN_BASE_ROOT_DIR}/src/NGIN/Memory/EpochReclaimer.cpp
   ${NGIN_BASE_ROOT_DIR}/src/NGIN/SIMD/Runtime.cpp
   ${NGIN_BASE_ROOT_DIR}/src/NGIN/SIMD/RuntimeScan.cpp
   ${NGIN_BASE_ROOT_DIR}/src/NGIN/SIMD/RuntimeScan.scalar.cpp
@@ -599,7 +600,7 @@ elseif(UNIX)
   )
 endif()
 
-if(UNIX AND NGIN_BASE_FIBER_BACKEND STREQUAL "custom_asm")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NGIN_BASE_FIBER_BACKEND MATCHES "^(default|custom_asm)$")
   if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
     list(APPEND NGIN_BASE_EXECUTION_SOURCES
       ${NGIN_BASE_ROOT_DIR}/src/NGIN/Execution/Fiber/FiberContext.x86_64.cpp
@@ -609,12 +610,4 @@ if(UNIX AND NGIN_BASE_FIBER_BACKEND STREQUAL "custom_asm")
       ${NGIN_BASE_ROOT_DIR}/src/NGIN/Execution/Fiber/FiberContext.aarch64.cpp
     )
   endif()
-elseif(UNIX AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
-  list(APPEND NGIN_BASE_EXECUTION_SOURCES
-    ${NGIN_BASE_ROOT_DIR}/src/NGIN/Execution/Fiber/FiberContext.x86_64.cpp
-  )
-elseif(UNIX AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
-  list(APPEND NGIN_BASE_EXECUTION_SOURCES
-    ${NGIN_BASE_ROOT_DIR}/src/NGIN/Execution/Fiber/FiberContext.aarch64.cpp
-  )
 endif()

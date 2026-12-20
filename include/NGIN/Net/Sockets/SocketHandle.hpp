@@ -3,6 +3,8 @@
 #pragma once
 
 #include <NGIN/Defines.hpp>
+#include <NGIN/Net/Types/Endpoint.hpp>
+#include <NGIN/Net/Types/NetError.hpp>
 #include <NGIN/Primitives.hpp>
 #include <memory>
 
@@ -41,6 +43,10 @@ namespace NGIN::Net
         [[nodiscard]] bool IsOpen() const noexcept;
         /// @brief Borrows the native value, or -1 after Close; does not pin native lifetime.
         [[nodiscard]] NativeHandle Native() const noexcept;
+        /// @brief Queries the local address while pinning the native socket against close.
+        /// Empty or closing handles report Disconnected. An unbound socket may
+        /// report the wildcard address and port zero or a native error.
+        [[nodiscard]] NetExpected<Endpoint> LocalEndpoint() const noexcept;
         /// @brief Requests close without waiting; repeated calls are harmless.
         void Close() noexcept;
 

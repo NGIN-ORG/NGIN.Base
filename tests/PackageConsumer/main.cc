@@ -1,5 +1,6 @@
 #if NGIN_BASE_TEST_COMPONENT_Foundation
 #include <NGIN/Primitives.hpp>
+#include <NGIN/Memory/EpochReclaimer.hpp>
 #elif NGIN_BASE_TEST_COMPONENT_Execution
 #include <NGIN/Async/ExecutorTransitions.hpp>
 #include <NGIN/Async/Task.hpp>
@@ -14,11 +15,15 @@
 #include <NGIN/Execution/CooperativeScheduler.hpp>
 #include <NGIN/IO/AsyncFileHandle.hpp>
 #include <array>
+#elif NGIN_BASE_TEST_COMPONENT_Serialization
+#include <NGIN/Serialization.hpp>
+#elif NGIN_BASE_TEST_COMPONENT_Crypto
+#include <NGIN/Crypto/Random/SecureRandom.hpp>
 #elif NGIN_BASE_TEST_COMPONENT_Net
 #include <NGIN/IO/Runtime.hpp>
 #include <NGIN/Net/Sockets/UdpSocket.hpp>
 #elif NGIN_BASE_TEST_COMPONENT_NetTLS
-#include <NGIN/Net/TLS/TlsError.hpp>
+#include <NGIN/NetTLS.hpp>
 #elif NGIN_BASE_TEST_COMPONENT_Complete
 #include <NGIN/NGIN.hpp>
 #include <NGIN/Net.hpp>
@@ -31,9 +36,9 @@
 int main()
 {
 #if NGIN_BASE_TEST_COMPONENT_Foundation
+    NGIN::Memory::EpochReclaimer::Guard reader;
     static_assert(std::is_same_v<NGIN::UInt32, std::uint32_t>);
 #elif NGIN_BASE_TEST_COMPONENT_Execution
-#include <NGIN/Async/TaskSupervisor.hpp>
     NGIN::Execution::CooperativeScheduler scheduler;
     int                                   metadata = 42;
     NGIN::Async::TaskContext              context(NGIN::Async::AsyncEnvironment {
@@ -150,15 +155,23 @@ int main()
         !readAt.TakeResult().Error().IsDomainError() || !writeAt.TakeResult().Error().IsDomainError() ||
         !flush.TakeResult().Error().IsDomainError() || !close.TakeResult().Error().IsDomainError())
         return 1;
+#elif NGIN_BASE_TEST_COMPONENT_Serialization
+    if (!NGIN::Serialization::JSON::Parse("{}") || !NGIN::Serialization::XML::Parse("<root/>"))
+        return 1;
+#elif NGIN_BASE_TEST_COMPONENT_Crypto
+    NGIN::Crypto::FixedBytes<16> bytes {};
+    if (!NGIN::Crypto::Random::Fill(bytes))
+        return 1;
 #elif NGIN_BASE_TEST_COMPONENT_Net
     NGIN::IO::Runtime    runtime;
     NGIN::Net::UdpSocket socket(runtime);
     if (!socket.Open(NGIN::Net::AddressFamily::V4) || runtime.HasFileBackend())
         return 1;
 #elif NGIN_BASE_TEST_COMPONENT_NetTLS
-    NGIN::Net::TLS::TlsError error;
-    (void) error;
+    (void) NGIN::Net::TLS::TlsProviderAvailable();
 #elif NGIN_BASE_TEST_COMPONENT_Complete
+    if (!NGIN::Serialization::JSON::Parse("{}"))
+        return 1;
     static_assert(std::is_same_v<NGIN::UInt64, std::uint64_t>);
 #endif
     return 0;

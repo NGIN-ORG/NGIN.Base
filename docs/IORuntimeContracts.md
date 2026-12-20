@@ -54,7 +54,11 @@ Runtime submission is thread-safe; it does not make arbitrary synchronous
 resource methods safe to race. TCP permits one read and one write concurrently.
 Overlapping reads, overlapping writes, simultaneous connects, and overlapping
 accepts on one listener fail with an actionable operation-in-progress error.
-UDP similarly permits one receive and one send. Ordering between independent
+UDP similarly permits one receive and one send. The length-prefixed filter
+has a narrower contract. Serialize its operations because loss of a frame
+boundary closes both directions. See [framing](Network.md#local-endpoints-and-framed-streams).
+The synchronous local-endpoint query holds the socket state lock while
+reading its address so native close cannot race the query. Ordering between independent
 directions is unspecified. No resource-wide lock spans a suspended read and
 prevents a write from progressing.
 

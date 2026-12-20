@@ -3,7 +3,9 @@
 Date: 2026-09-12
 
 Status: Stages 0–4 (T01–T21) and final Linux correctness/integration (T22) are complete locally. Final consumer/documentation, native-platform, and performance gates remain open.
-The full redesign and its performance/native-platform acceptance gates remain open.
+The [stabilization audit](../ReleaseReadiness.md) refreshes T22 and records
+the latest T23 comparison. T23–T27 remain open until all performance,
+consumer and native platform criteria have evidence for the same source.
 
 [Requirements.md](Requirements.md) defines acceptance; [Design.md](Design.md) defines the implementation model.
 [AsyncRuntimePlan.md](../AsyncRuntimePlan.md) is the original proposal snapshot. Track progress here.
@@ -547,6 +549,10 @@ This table lists the primary delivery/check tasks. Additional requirement refere
 | R23 — Consumer transition | T11, T15, T24, T27 |
 
 ## Evidence record
+
+The [December 2026 Linux audit](../ReleaseReadiness.md) refreshes T22, records
+the T23 performance misses and documents the T24 consumer changes. It includes
+the native T25 and T26 handoff. T27 remains on hold.
 
 Add one entry per completed task or verification checkpoint. Do not replace raw failing evidence with a later
 passing result; identify the fix and new revision so the comparison remains reproducible.

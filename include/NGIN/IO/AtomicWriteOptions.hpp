@@ -10,7 +10,7 @@ namespace NGIN::IO
     struct AtomicWriteOptions
     {
         bool             createParentDirectories {false};///< Create missing parent directories before writing.
-        bool             bestEffortDurable {true};       ///< Flush file and directory metadata when the platform supports it.
+        bool             bestEffortDurable {true};       ///< Flush the temporary file before replacement. Use ReplaceOptions for directory flushing.
         std::string_view tempPrefix {".ngin-tmp-"};      ///< Prefix used for the sibling temporary file.
     };
 }// namespace NGIN::IO

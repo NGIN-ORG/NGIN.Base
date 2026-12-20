@@ -1,0 +1,795 @@
+workload,metric,processes,median,minimum,maximum
+AsyncRuntimeBenchmarks / environment-copy-empty,mean_us,5,0.013705,0.013658,0.018325
+AsyncRuntimeBenchmarks / environment-copy-empty,p50_us,5,0.014,0.014,0.018
+AsyncRuntimeBenchmarks / environment-copy-empty,p95_us,5,0.014,0.014,0.02
+AsyncRuntimeBenchmarks / environment-copy-empty,p99_us,5,0.015,0.015,0.021
+AsyncRuntimeBenchmarks / ready-value-run,mean_us,5,0.019752,0.019545,0.025788
+AsyncRuntimeBenchmarks / ready-value-run,p50_us,5,0.02,0.019,0.026
+AsyncRuntimeBenchmarks / ready-value-run,p95_us,5,0.02,0.02,0.028
+AsyncRuntimeBenchmarks / ready-value-run,p99_us,5,0.021,0.021,0.037
+AsyncRuntimeBenchmarks / ready-void-run,mean_us,5,0.018069,0.017819,0.024333
+AsyncRuntimeBenchmarks / ready-void-run,p50_us,5,0.018,0.018,0.024
+AsyncRuntimeBenchmarks / ready-void-run,p95_us,5,0.019,0.018,0.027
+AsyncRuntimeBenchmarks / ready-void-run,p99_us,5,0.028,0.026,0.034
+AsyncRuntimeBenchmarks / ready-error-run,mean_us,5,0.04429,0.042218,0.055047
+AsyncRuntimeBenchmarks / ready-error-run,p50_us,5,0.044,0.042,0.057
+AsyncRuntimeBenchmarks / ready-error-run,p95_us,5,0.045,0.044,0.066
+AsyncRuntimeBenchmarks / ready-error-run,p99_us,5,0.054,0.046,0.077
+AsyncRuntimeBenchmarks / ready-domain-run,mean_us,5,0.027733,0.027223,0.029455
+AsyncRuntimeBenchmarks / ready-domain-run,p50_us,5,0.027,0.027,0.028
+AsyncRuntimeBenchmarks / ready-domain-run,p95_us,5,0.028,0.028,0.042
+AsyncRuntimeBenchmarks / ready-domain-run,p99_us,5,0.042,0.04,0.048
+AsyncRuntimeBenchmarks / ready-stopped-run,mean_us,5,0.02214,0.022046,0.02301
+AsyncRuntimeBenchmarks / ready-stopped-run,p50_us,5,0.022,0.022,0.023
+AsyncRuntimeBenchmarks / ready-stopped-run,p95_us,5,0.023,0.023,0.024
+AsyncRuntimeBenchmarks / ready-stopped-run,p99_us,5,0.023,0.023,0.024
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=1,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=1,mean_us,5,0.044307,0.04398,0.045491
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=1,p50_us,5,0.044,0.044,0.045
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=1,p95_us,5,0.045,0.045,0.046
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=1,p99_us,5,0.047,0.045,0.05
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=1,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=1,mean_us,5,32.4479,30.9437,41.0023
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=1,p50_us,5,26.218,26.043,32.287
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=1,p95_us,5,62.371,59.639,71.994
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=1,p99_us,5,86.638,73.17,93.157
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=1,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=1,mean_us,5,33.6104,30.9079,40.038
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=1,p50_us,5,26.906,25.775,31.549
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=1,p95_us,5,63.884,60.874,71.487
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=1,p99_us,5,85.461,73.68,102.962
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=8,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=8,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=8,mean_us,5,0.043939,0.043523,0.101597
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=8,p50_us,5,0.044,0.043,0.084
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=8,p95_us,5,0.045,0.044,0.085
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=8,p99_us,5,0.046,0.045,0.086
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=8,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=8,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=8,mean_us,5,32.6302,30.8708,39.6143
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=8,p50_us,5,26.736,26.555,30.064
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=8,p95_us,5,65.557,53.918,70.294
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=8,p99_us,5,91.722,72.795,99.11
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=8,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=8,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=8,mean_us,5,34.2942,31.625,36.7771
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=8,p50_us,5,28.618,26.971,29.579
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=8,p95_us,5,65.195,58.089,69.03
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=8,p99_us,5,87.694,75.762,94.333
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=64,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=64,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=64,mean_us,5,0.044024,0.04371,0.044281
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=64,p50_us,5,0.044,0.044,0.044
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=64,p95_us,5,0.045,0.044,0.045
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=0 depth=64,p99_us,5,0.046,0.045,0.049
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=64,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=64,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=64,mean_us,5,43.055,39.7231,44.2737
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=64,p50_us,5,34.465,32.557,37.373
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=64,p95_us,5,77.966,70.96,79.556
+AsyncRuntimeBenchmarks / child workers=1 cancellation=0 depth=64,p99_us,5,104.387,94.642,125.184
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=64,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=64,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=64,mean_us,5,42.872,39.1354,44.784
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=64,p50_us,5,34.266,32.803,36.09
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=64,p95_us,5,80.254,66.631,81.868
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=0 depth=64,p99_us,5,97.066,88.443,128.944
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=0,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=0,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=0,mean_us,5,0.016378,0.016266,0.016573
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=0,p50_us,5,0.016,0.016,0.017
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=0,p95_us,5,0.017,0.017,0.017
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=0,p99_us,5,0.017,0.017,0.018
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=1,mean_us,5,0.043876,0.043633,0.044297
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=1,p50_us,5,0.044,0.044,0.044
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=1,p95_us,5,0.045,0.044,0.045
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=1,p99_us,5,0.045,0.045,0.046
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=1,mean_us,5,32.5127,31.7803,34.8102
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=1,p50_us,5,26.208,25.805,28.703
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=1,p95_us,5,63.882,60.464,64.745
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=1,p99_us,5,83.049,82.049,90.967
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=1,mean_us,5,34.2918,33.1607,34.7362
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=1,p50_us,5,28.584,26.764,28.807
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=1,p95_us,5,65.271,62.624,66.459
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=1,p99_us,5,81.246,77.047,102.609
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=8,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=8,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=8,mean_us,5,0.043973,0.043631,0.099934
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=8,p50_us,5,0.044,0.043,0.083
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=8,p95_us,5,0.045,0.044,0.084
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=8,p99_us,5,0.047,0.045,0.092
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=8,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=8,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=8,mean_us,5,33.5546,32.2362,35.4698
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=8,p50_us,5,27.32,26.883,28.833
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=8,p95_us,5,64.005,61.964,68.802
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=8,p99_us,5,82.511,78.793,106.976
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=8,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=8,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=8,mean_us,5,33.5636,32.6941,34.4786
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=8,p50_us,5,27.561,27.418,28.406
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=8,p95_us,5,61.288,60.02,68.237
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=8,p99_us,5,83.285,72.56,86.829
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=64,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=64,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=64,mean_us,5,0.04409,0.043598,0.04767
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=64,p50_us,5,0.044,0.044,0.044
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=64,p95_us,5,0.045,0.044,0.068
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=1 depth=64,p99_us,5,0.047,0.045,0.075
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=64,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=64,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=64,mean_us,5,39.9828,39.1447,43.0845
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=64,p50_us,5,32.889,32.512,35.705
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=64,p95_us,5,75.095,73.025,77.948
+AsyncRuntimeBenchmarks / child workers=1 cancellation=1 depth=64,p99_us,5,91.009,85.586,102.577
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=64,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=64,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=64,mean_us,5,42.5348,40.9292,45.2408
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=64,p50_us,5,33.71,33.52,38.262
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=64,p95_us,5,80.413,79.73,81.387
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=1 depth=64,p99_us,5,95.746,95.122,113.524
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=1,mean_us,5,0.025317,0.025102,0.026138
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=1,p50_us,5,0.025,0.025,0.025
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=1,p95_us,5,0.026,0.026,0.029
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=1,p99_us,5,0.027,0.026,0.034
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=1,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=1,mean_us,5,0.044088,0.043317,0.050228
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=1,p50_us,5,0.044,0.043,0.045
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=1,p95_us,5,0.045,0.044,0.067
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=1,p99_us,5,0.045,0.045,0.075
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=1,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=1,mean_us,5,32.1331,31.8094,34.7216
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=1,p50_us,5,26.115,25.905,27.623
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=1,p95_us,5,63.175,60.969,68.966
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=1,p99_us,5,80.339,70.58,107.09
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=1,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=1,mean_us,5,33.4941,32.0411,33.8454
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=1,p50_us,5,26.515,25.995,27.755
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=1,p95_us,5,64.837,62.409,67.316
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=1,p99_us,5,81.402,77.614,113.022
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=8,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=8,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=8,mean_us,5,0.043905,0.043623,0.08506
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=8,p50_us,5,0.044,0.044,0.085
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=8,p95_us,5,0.045,0.044,0.087
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=8,p99_us,5,0.048,0.045,0.088
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=8,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=8,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=8,mean_us,5,33.8685,32.7634,34.4617
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=8,p50_us,5,27.195,26.756,28.859
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=8,p95_us,5,64.34,61.864,67.878
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=8,p99_us,5,81.121,77.91,87.667
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=8,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=8,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=8,mean_us,5,35.698,33.9061,36.3307
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=8,p50_us,5,28.869,27.532,29.855
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=8,p95_us,5,68.243,65.222,69.166
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=8,p99_us,5,95.983,83.248,97.976
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=64,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=64,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=64,mean_us,5,0.043919,0.043326,0.085148
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=64,p50_us,5,0.044,0.043,0.085
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=64,p95_us,5,0.045,0.044,0.087
+AsyncRuntimeBenchmarks / construction workers=1 cancellation=2 depth=64,p99_us,5,0.047,0.045,0.089
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=64,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=64,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=64,mean_us,5,40.831,39.5129,42.1206
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=64,p50_us,5,33.252,32.793,35.075
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=64,p95_us,5,77.065,76.345,78.088
+AsyncRuntimeBenchmarks / child workers=1 cancellation=2 depth=64,p99_us,5,93.243,91.349,104.913
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=64,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=64,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=64,mean_us,5,47.7658,45.7256,49.9598
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=64,p50_us,5,39.858,38.235,40.625
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=64,p95_us,5,85.107,79.374,88.887
+AsyncRuntimeBenchmarks / yield workers=1 cancellation=2 depth=64,p99_us,5,102.67,100.528,129.013
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=2,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=2,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=2,mean_us,5,0.025018,0.024907,0.025503
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=2,p50_us,5,0.025,0.025,0.025
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=2,p95_us,5,0.026,0.026,0.026
+AsyncRuntimeBenchmarks / context-copy workers=1 cancellation=2,p99_us,5,0.026,0.026,0.027
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=1,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=1,mean_us,5,0.044034,0.043527,0.044303
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=1,p50_us,5,0.044,0.043,0.044
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=1,p95_us,5,0.045,0.044,0.045
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=1,p99_us,5,0.045,0.045,0.046
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=1,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=1,mean_us,5,49.1638,44.505,50.9403
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=1,p50_us,5,30.96,30.609,31.138
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=1,p95_us,5,126.981,108.094,134.044
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=1,p99_us,5,168.402,164.751,176.537
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=1,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=1,mean_us,5,52.2771,44.1661,54.7985
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=1,p50_us,5,33.063,30.405,36.559
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=1,p95_us,5,121.217,104.417,137.75
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=1,p99_us,5,165.218,160.238,189.723
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=8,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=8,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=8,mean_us,5,0.043734,0.043672,0.044408
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=8,p50_us,5,0.044,0.044,0.044
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=8,p95_us,5,0.045,0.044,0.045
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=8,p99_us,5,0.046,0.046,0.048
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=8,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=8,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=8,mean_us,5,47.1332,40.4188,53.6573
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=8,p50_us,5,30.941,30.634,38.027
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=8,p95_us,5,115.69,85.89,128.567
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=8,p99_us,5,169.654,153.488,172.333
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=8,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=8,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=8,mean_us,5,52.6116,39.9706,65.8446
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=8,p50_us,5,38.657,30.88,55.205
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=8,p95_us,5,127.823,82.323,139.633
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=8,p99_us,5,170.352,139.254,192.187
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=64,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=64,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=64,mean_us,5,0.044397,0.043527,0.086182
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=64,p50_us,5,0.044,0.043,0.083
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=64,p95_us,5,0.045,0.044,0.085
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=0 depth=64,p99_us,5,0.046,0.045,0.094
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=64,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=64,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=64,mean_us,5,70.4655,59.4251,82.0531
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=64,p50_us,5,55.697,49.047,73.529
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=64,p95_us,5,143.705,130.959,147.941
+AsyncRuntimeBenchmarks / child workers=4 cancellation=0 depth=64,p99_us,5,177.703,169.2,198.156
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=64,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=64,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=64,mean_us,5,75.257,56.7588,90.3223
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=64,p50_us,5,57.587,44.465,82.189
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=64,p95_us,5,155.848,120.338,159.783
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=0 depth=64,p99_us,5,190.149,178.26,199.915
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=0,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=0,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=0,mean_us,5,0.016428,0.016276,0.022687
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=0,p50_us,5,0.016,0.016,0.023
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=0,p95_us,5,0.017,0.017,0.023
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=0,p99_us,5,0.017,0.017,0.024
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=1,mean_us,5,0.044056,0.043917,0.084314
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=1,p50_us,5,0.044,0.044,0.083
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=1,p95_us,5,0.045,0.045,0.086
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=1,p99_us,5,0.046,0.045,0.118
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=1,mean_us,5,52.2566,40.4065,74.3864
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=1,p50_us,5,31.277,30.41,77.179
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=1,p95_us,5,125.954,96.184,144.783
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=1,p99_us,5,162.056,140.88,195.542
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=1,mean_us,5,58.8063,41.613,77.1528
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=1,p50_us,5,44.069,30.818,77.732
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=1,p95_us,5,136.018,87.004,152.081
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=1,p99_us,5,174.085,153.514,190.649
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=8,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=8,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=8,mean_us,5,0.044421,0.043904,0.090145
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=8,p50_us,5,0.044,0.044,0.083
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=8,p95_us,5,0.045,0.045,0.084
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=8,p99_us,5,0.046,0.045,0.086
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=8,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=8,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=8,mean_us,5,57.1712,41.4537,57.8699
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=8,p50_us,5,41.11,30.507,42.492
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=8,p95_us,5,130.845,100.353,137.723
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=8,p99_us,5,173.472,154.291,183.557
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=8,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=8,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=8,mean_us,5,58.6959,46.5716,67.9853
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=8,p50_us,5,42.654,36.554,55.2
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=8,p95_us,5,137.102,113.335,144.12
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=8,p99_us,5,179.977,160.113,189.254
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=64,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=64,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=64,mean_us,5,0.044236,0.043712,0.083089
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=64,p50_us,5,0.044,0.044,0.083
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=64,p95_us,5,0.045,0.044,0.085
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=1 depth=64,p99_us,5,0.046,0.045,0.086
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=64,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=64,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=64,mean_us,5,73.4501,59.2354,79.3146
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=64,p50_us,5,56.466,46.293,74.269
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=64,p95_us,5,138.601,126.977,152.509
+AsyncRuntimeBenchmarks / child workers=4 cancellation=1 depth=64,p99_us,5,177.327,169.174,212.347
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=64,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=64,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=64,mean_us,5,68.8949,61.9093,91.4787
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=64,p50_us,5,52.879,45.767,81.247
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=64,p95_us,5,142.435,134.018,175.291
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=1 depth=64,p99_us,5,193.217,174.953,214.343
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=1,mean_us,5,0.025696,0.025056,0.038241
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=1,p50_us,5,0.025,0.025,0.038
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=1,p95_us,5,0.026,0.026,0.039
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=1,p99_us,5,0.027,0.026,0.043
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=1,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=1,mean_us,5,0.044399,0.043713,0.084985
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=1,p50_us,5,0.044,0.044,0.085
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=1,p95_us,5,0.045,0.044,0.086
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=1,p99_us,5,0.046,0.046,0.087
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=1,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=1,mean_us,5,49.9402,41.9274,56.0405
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=1,p50_us,5,30.868,30.379,38.331
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=1,p95_us,5,119.683,101.935,135.378
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=1,p99_us,5,164.323,154.205,186.612
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=1,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=1,mean_us,5,52.5072,40.6831,56.3372
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=1,p50_us,5,30.968,30.492,39.08
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=1,p95_us,5,127.724,89.39,132.397
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=1,p99_us,5,161.694,146.901,181.233
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=8,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=8,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=8,mean_us,5,0.043849,0.043509,0.044207
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=8,p50_us,5,0.044,0.043,0.044
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=8,p95_us,5,0.045,0.044,0.045
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=8,p99_us,5,0.046,0.045,0.046
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=8,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=8,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=8,mean_us,5,54.319,43.7756,76.2345
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=8,p50_us,5,38.014,30.7,76.031
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=8,p95_us,5,131.715,106.148,149.568
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=8,p99_us,5,169.781,156.766,206.153
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=8,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=8,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=8,mean_us,5,57.8659,50.1152,70.3354
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=8,p50_us,5,39.413,38.198,60.886
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=8,p95_us,5,134.82,117.575,146.611
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=8,p99_us,5,171.339,167.583,191.652
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=64,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=64,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=64,mean_us,5,0.044209,0.043858,0.082808
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=64,p50_us,5,0.044,0.043,0.083
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=64,p95_us,5,0.045,0.044,0.084
+AsyncRuntimeBenchmarks / construction workers=4 cancellation=2 depth=64,p99_us,5,0.045,0.045,0.092
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=64,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=64,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=64,mean_us,5,71.085,63.0269,90.8099
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=64,p50_us,5,57.185,50.772,85.172
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=64,p95_us,5,138.534,136.696,149.513
+AsyncRuntimeBenchmarks / child workers=4 cancellation=2 depth=64,p99_us,5,182.251,175.044,191.598
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=64,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=64,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=64,mean_us,5,130.641,128.262,141.33
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=64,p50_us,5,123.607,119.258,134.582
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=64,p95_us,5,215.422,209.373,238.972
+AsyncRuntimeBenchmarks / yield workers=4 cancellation=2 depth=64,p99_us,5,279.171,258.968,320.265
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=2,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=2,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=2,mean_us,5,0.025274,0.024889,0.037233
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=2,p50_us,5,0.025,0.025,0.037
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=2,p95_us,5,0.026,0.026,0.038
+AsyncRuntimeBenchmarks / context-copy workers=4 cancellation=2,p99_us,5,0.026,0.026,0.04
+AsyncRuntimeBenchmarks / registration cancellation=0,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / registration cancellation=0,mean_us,5,0.014479,0.014358,0.020383
+AsyncRuntimeBenchmarks / registration cancellation=0,p50_us,5,0.014,0.014,0.02
+AsyncRuntimeBenchmarks / registration cancellation=0,p95_us,5,0.015,0.015,0.021
+AsyncRuntimeBenchmarks / registration cancellation=0,p99_us,5,0.016,0.015,0.022
+AsyncRuntimeBenchmarks / link cancellation=0,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / link cancellation=0,mean_us,5,0.051577,0.049695,0.086094
+AsyncRuntimeBenchmarks / link cancellation=0,p50_us,5,0.051,0.049,0.086
+AsyncRuntimeBenchmarks / link cancellation=0,p95_us,5,0.052,0.05,0.087
+AsyncRuntimeBenchmarks / link cancellation=0,p99_us,5,0.065,0.063,0.087
+AsyncRuntimeBenchmarks / registration cancellation=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / registration cancellation=1,mean_us,5,0.080969,0.080405,0.139934
+AsyncRuntimeBenchmarks / registration cancellation=1,p50_us,5,0.081,0.08,0.139
+AsyncRuntimeBenchmarks / registration cancellation=1,p95_us,5,0.082,0.081,0.144
+AsyncRuntimeBenchmarks / registration cancellation=1,p99_us,5,0.083,0.083,0.148
+AsyncRuntimeBenchmarks / link cancellation=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / link cancellation=1,mean_us,5,0.145723,0.143833,0.265499
+AsyncRuntimeBenchmarks / link cancellation=1,p50_us,5,0.146,0.144,0.265
+AsyncRuntimeBenchmarks / link cancellation=1,p95_us,5,0.148,0.145,0.272
+AsyncRuntimeBenchmarks / link cancellation=1,p99_us,5,0.158,0.147,0.275
+AsyncRuntimeBenchmarks / registration cancellation=2,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / registration cancellation=2,mean_us,5,0.094239,0.09245,0.157066
+AsyncRuntimeBenchmarks / registration cancellation=2,p50_us,5,0.094,0.092,0.156
+AsyncRuntimeBenchmarks / registration cancellation=2,p95_us,5,0.095,0.094,0.164
+AsyncRuntimeBenchmarks / registration cancellation=2,p99_us,5,0.096,0.095,0.169
+AsyncRuntimeBenchmarks / link cancellation=2,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / link cancellation=2,mean_us,5,0.067015,0.06679,0.132817
+AsyncRuntimeBenchmarks / link cancellation=2,p50_us,5,0.066,0.066,0.132
+AsyncRuntimeBenchmarks / link cancellation=2,p95_us,5,0.082,0.068,0.133
+AsyncRuntimeBenchmarks / link cancellation=2,p99_us,5,0.084,0.075,0.136
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=0,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=0,mean_us,5,1.68546,1.65848,1.83891
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=0,p50_us,5,1.63,1.62,1.66
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=0,p95_us,5,1.705,1.66,3.176
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=0,p99_us,5,1.835,1.707,3.259
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=0,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=0,mean_us,5,1.82334,1.77018,2.01849
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=0,p50_us,5,1.738,1.735,1.776
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=0,p95_us,5,1.911,1.778,3.273
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=0,p99_us,5,2.521,2.039,3.407
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=0,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=0,mean_us,5,2.38647,2.31974,2.59205
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=0,p50_us,5,2.274,2.247,2.318
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=0,p95_us,5,2.562,2.478,3.234
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=0,p99_us,5,3.597,3.385,4.18
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=0,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=0,mean_us,5,2.59941,2.37646,3.26556
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=0,p50_us,5,2.383,2.338,2.496
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=0,p95_us,5,2.695,2.393,4.712
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=0,p99_us,5,4.427,2.924,11.473
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=0,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=0,mean_us,5,8.89981,8.61123,11.7083
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=0,p50_us,5,8.312,8.273,8.731
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=0,p95_us,5,10.831,9.189,17.656
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=0,p99_us,5,19.095,11.71,38.026
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=0,cancellation,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=0,mean_us,5,9.53046,8.4326,10.1904
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=0,p50_us,5,8.332,8.293,8.556
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=0,p95_us,5,13.857,8.61,14.445
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=0,p99_us,5,18.441,11.757,24.128
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=1,mean_us,5,2.00382,1.6625,2.10151
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=1,p50_us,5,1.662,1.626,1.934
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=1,p95_us,5,2.371,1.67,2.516
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=1,p99_us,5,2.656,1.868,10.138
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=1,mean_us,5,2.24855,2.16984,2.93983
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=1,p50_us,5,2.081,2.033,2.216
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=1,p95_us,5,2.28,2.099,4.062
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=1,p99_us,5,3.489,2.228,5.487
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=1,mean_us,5,2.53557,2.36154,3.0229
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=1,p50_us,5,2.293,2.252,2.925
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=1,p95_us,5,3.336,2.321,4.471
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=1,p99_us,5,3.921,3.736,7.183
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=1,mean_us,5,3.30589,2.74511,3.43894
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=1,p50_us,5,2.714,2.665,3.363
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=1,p95_us,5,4.389,2.823,5.201
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=1,p99_us,5,6.222,3.998,14.477
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=1,mean_us,5,9.03956,8.53778,14.0527
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=1,p50_us,5,8.51,8.259,11.484
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=1,p95_us,5,10.139,8.896,28.543
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=1,p99_us,5,27.706,15.726,97.988
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=1,cancellation,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=1,mean_us,5,9.83013,9.44208,11.0192
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=1,p50_us,5,8.743,8.722,9.028
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=1,p95_us,5,12.811,10.022,18.428
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=1,p99_us,5,23.697,16.862,34.439
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=2,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=2,mean_us,5,1.7505,1.66351,1.88183
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=2,p50_us,5,1.648,1.624,1.687
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=2,p95_us,5,1.894,1.705,2.601
+AsyncRuntimeBenchmarks / runtime child depth=1 cancellation=2,p99_us,5,2.103,1.851,3.018
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=2,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=2,mean_us,5,1.71294,1.69161,1.7774
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=2,p50_us,5,1.677,1.661,1.702
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=2,p95_us,5,1.754,1.749,1.772
+AsyncRuntimeBenchmarks / runtime yield depth=1 cancellation=2,p99_us,5,2.03,1.902,2.11
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=2,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=2,mean_us,5,2.35422,2.31293,2.39328
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=2,p50_us,5,2.273,2.254,2.323
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=2,p95_us,5,2.537,2.338,2.778
+AsyncRuntimeBenchmarks / runtime child depth=8 cancellation=2,p99_us,5,3.139,2.468,3.591
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=2,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=2,mean_us,5,3.47547,3.22494,4.08776
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=2,p50_us,5,3.055,2.984,3.607
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=2,p95_us,5,4.375,3.086,4.921
+AsyncRuntimeBenchmarks / runtime yield depth=8 cancellation=2,p99_us,5,5.895,4.578,14.182
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=2,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=2,mean_us,5,9.04315,8.77658,9.29177
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=2,p50_us,5,8.343,8.28,8.518
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=2,p95_us,5,11.325,9.199,12.102
+AsyncRuntimeBenchmarks / runtime child depth=64 cancellation=2,p99_us,5,18.527,15.545,26.183
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=2,cancellation,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=2,mean_us,5,16.3773,15.5726,17.1072
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=2,p50_us,5,14.8,14.517,15.025
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=2,p95_us,5,22.245,17.971,26.532
+AsyncRuntimeBenchmarks / runtime yield depth=64 cancellation=2,p99_us,5,37.775,29.304,43.853
+AsyncRuntimeBenchmarks / structural depth=1,submissions,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / structural depth=1,reservations,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / structural depth=1,deliveries,5,3.0,3.0,3.0
+AsyncRuntimeBenchmarks / structural depth=8,submissions,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / structural depth=8,reservations,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / structural depth=8,deliveries,5,3.0,3.0,3.0
+AsyncRuntimeBenchmarks / structural depth=64,submissions,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / structural depth=64,reservations,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / structural depth=64,deliveries,5,3.0,3.0,3.0
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=0,workers,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=0,layer,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=0,mean_us,5,1.69751,1.64959,1.85072
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=0,p50_us,5,1.627,1.616,1.658
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=0,p95_us,5,1.751,1.645,2.593
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=0,p99_us,5,2.248,1.702,2.689
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=1,workers,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=1,layer,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=1,mean_us,5,2.19433,1.757,3.26056
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=1,p50_us,5,1.807,1.743,2.739
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=1,p95_us,5,3.266,1.764,3.537
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=1,p99_us,5,3.836,1.8,22.036
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=2,workers,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=2,layer,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=2,mean_us,5,2.47841,1.85469,2.95174
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=2,p50_us,5,1.907,1.817,2.817
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=2,p95_us,5,3.107,1.845,3.796
+AsyncRuntimeBenchmarks / file-synthetic workers=0 layer=2,p99_us,5,3.893,1.896,5.196
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=0,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=0,layer,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=0,mean_us,5,33.4426,32.0402,43.1667
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=0,p50_us,5,26.805,25.973,36.425
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=0,p95_us,5,65.349,63.452,73.914
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=0,p99_us,5,94.06,72.962,111.394
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=1,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=1,layer,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=1,mean_us,5,33.8789,32.6406,42.8794
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=1,p50_us,5,27.324,26.141,36.438
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=1,p95_us,5,66.387,61.479,72.818
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=1,p99_us,5,91.552,85.918,109.596
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=2,workers,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=2,layer,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=2,mean_us,5,33.652,31.5453,38.7439
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=2,p50_us,5,28.088,26.19,32.313
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=2,p95_us,5,62.948,62.296,67.693
+AsyncRuntimeBenchmarks / file-synthetic workers=1 layer=2,p99_us,5,84.243,75.519,90.679
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=0,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=0,layer,5,0.0,0.0,0.0
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=0,mean_us,5,50.397,40.4072,56.2561
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=0,p50_us,5,30.837,30.196,39.442
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=0,p95_us,5,128.109,94.581,130.913
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=0,p99_us,5,165.459,156.757,199.555
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=1,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=1,layer,5,1.0,1.0,1.0
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=1,mean_us,5,52.392,41.9337,52.8019
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=1,p50_us,5,32.886,30.794,37.023
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=1,p95_us,5,128.887,99.16,136.87
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=1,p99_us,5,168.416,161.634,176.86
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=2,workers,5,4.0,4.0,4.0
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=2,layer,5,2.0,2.0,2.0
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=2,mean_us,5,50.2756,41.1223,53.149
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=2,p50_us,5,30.845,30.465,36.432
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=2,p95_us,5,120.519,97.187,130.938
+AsyncRuntimeBenchmarks / file-synthetic workers=4 layer=2,p99_us,5,165.361,148.785,172.26
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=16,mean_us,5,661.929,630.753,712.566
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=16,p50_us,5,612.411,599.776,632.162
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=16,p95_us,5,889.158,810.243,1023.87
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=16,p99_us,5,1198.75,1046.8,1282.72
+AsyncRuntimeBenchmarks / fairness-progress batch=16,timer_at_entry,5,16.0,16.0,16.0
+AsyncRuntimeBenchmarks / fairness-progress batch=16,unrelated_at_entry,5,16.0,16.0,16.0
+AsyncRuntimeBenchmarks / fairness-progress batch=16,polls,5,513.0,513.0,513.0
+AsyncRuntimeBenchmarks / fairness-progress batch=16,max_entries_per_poll,5,16.0,16.0,16.0
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=64,mean_us,5,485.865,483.156,635.785
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=64,p50_us,5,455.446,450.269,586.05
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=64,p95_us,5,668.067,644.683,1001.79
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=64,p99_us,5,943.544,857.445,1750.55
+AsyncRuntimeBenchmarks / fairness-progress batch=64,timer_at_entry,5,64.0,64.0,64.0
+AsyncRuntimeBenchmarks / fairness-progress batch=64,unrelated_at_entry,5,64.0,64.0,64.0
+AsyncRuntimeBenchmarks / fairness-progress batch=64,polls,5,129.0,129.0,129.0
+AsyncRuntimeBenchmarks / fairness-progress batch=64,max_entries_per_poll,5,64.0,64.0,64.0
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=256,mean_us,5,446.39,433.454,479.705
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=256,p50_us,5,414.246,407.955,425.395
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=256,p95_us,5,597.299,569.011,738.218
+AsyncRuntimeBenchmarks / fairness depth=4096 batch=256,p99_us,5,851.492,798.647,946.076
+AsyncRuntimeBenchmarks / fairness-progress batch=256,timer_at_entry,5,256.0,256.0,256.0
+AsyncRuntimeBenchmarks / fairness-progress batch=256,unrelated_at_entry,5,256.0,256.0,256.0
+AsyncRuntimeBenchmarks / fairness-progress batch=256,polls,5,33.0,33.0,33.0
+AsyncRuntimeBenchmarks / fairness-progress batch=256,max_entries_per_poll,5,256.0,256.0,256.0
+AsyncRuntimeBenchmarks / active-cancel depth=1,mean_us,5,1.51049,1.45221,1.94909
+AsyncRuntimeBenchmarks / active-cancel depth=1,p50_us,5,1.438,1.432,1.447
+AsyncRuntimeBenchmarks / active-cancel depth=1,p95_us,5,1.488,1.457,2.468
+AsyncRuntimeBenchmarks / active-cancel depth=1,p99_us,5,1.54,1.52,12.696
+AsyncRuntimeBenchmarks / scope-spawn-join depth=1,mean_us,5,1.51179,1.50607,1.58511
+AsyncRuntimeBenchmarks / scope-spawn-join depth=1,p50_us,5,1.495,1.489,1.528
+AsyncRuntimeBenchmarks / scope-spawn-join depth=1,p95_us,5,1.538,1.52,1.735
+AsyncRuntimeBenchmarks / scope-spawn-join depth=1,p99_us,5,1.644,1.548,1.91
+AsyncRuntimeBenchmarks / active-cancel depth=8,mean_us,5,2.82923,2.61463,2.86836
+AsyncRuntimeBenchmarks / active-cancel depth=8,p50_us,5,2.584,2.55,2.608
+AsyncRuntimeBenchmarks / active-cancel depth=8,p95_us,5,2.91,2.605,3.869
+AsyncRuntimeBenchmarks / active-cancel depth=8,p99_us,5,4.642,2.722,6.011
+AsyncRuntimeBenchmarks / scope-spawn-join depth=8,mean_us,5,2.21483,2.14931,2.97276
+AsyncRuntimeBenchmarks / scope-spawn-join depth=8,p50_us,5,2.123,2.096,2.512
+AsyncRuntimeBenchmarks / scope-spawn-join depth=8,p95_us,5,2.351,2.174,3.774
+AsyncRuntimeBenchmarks / scope-spawn-join depth=8,p99_us,5,3.036,2.678,7.153
+AsyncRuntimeBenchmarks / active-cancel depth=64,mean_us,5,13.1447,12.8769,13.5604
+AsyncRuntimeBenchmarks / active-cancel depth=64,p50_us,5,12.157,12.105,12.256
+AsyncRuntimeBenchmarks / active-cancel depth=64,p95_us,5,16.712,13.771,17.537
+AsyncRuntimeBenchmarks / active-cancel depth=64,p99_us,5,32.729,26.202,46.671
+AsyncRuntimeBenchmarks / scope-spawn-join depth=64,mean_us,5,7.8904,7.6733,8.59198
+AsyncRuntimeBenchmarks / scope-spawn-join depth=64,p50_us,5,7.494,7.488,7.617
+AsyncRuntimeBenchmarks / scope-spawn-join depth=64,p95_us,5,8.789,8.008,10.651
+AsyncRuntimeBenchmarks / scope-spawn-join depth=64,p99_us,5,13.972,10.426,23.392
+IORuntimeBenchmarks / spawn_yield_join,p50_us,5,27.388,25.424,28.055
+IORuntimeBenchmarks / spawn_yield_join,p95_us,5,64.081,57.33,66.902
+IORuntimeBenchmarks / spawn_yield_join,p99_us,5,83.502,75.541,89.898
+IORuntimeBenchmarks / spawn_yield_join,mean_us,5,33.5668,30.7582,34.4189
+IORuntimeBenchmarks / network_cold_us,network_cold_us,5,372.025,281.982,621.069
+IORuntimeBenchmarks / udp_ready_exchange,p50_us,5,32.144,30.12,40.221
+IORuntimeBenchmarks / udp_ready_exchange,p95_us,5,79.214,71.08,84.067
+IORuntimeBenchmarks / udp_ready_exchange,p99_us,5,101.063,91.438,105.179
+IORuntimeBenchmarks / udp_ready_exchange,mean_us,5,41.4638,36.9866,46.523
+IORuntimeBenchmarks / network_idle,cpu_us,5,27.0,25.0,38.0
+IORuntimeBenchmarks / network_idle,voluntary_switches,5,1.0,1.0,1.0
+IORuntimeBenchmarks / network_pending_idle,cpu_us,5,88.0,76.0,150.0
+IORuntimeBenchmarks / network_pending_idle,voluntary_switches,5,3.0,3.0,3.0
+IORuntimeBenchmarks / network_cancel_us,network_cancel_us,5,158.473,135.191,163.345
+IORuntimeBenchmarks / network_stop_us,network_stop_us,5,73.434,55.451,113.688
+IORuntimeBenchmarks / file_backend:0,cold_us,5,749.41,473.387,775.988
+IORuntimeBenchmarks / file_stat:0,p50_us,5,55.629,50.594,58.039
+IORuntimeBenchmarks / file_stat:0,p95_us,5,123.127,107.868,125.927
+IORuntimeBenchmarks / file_stat:0,p99_us,5,145.064,135.09,150.049
+IORuntimeBenchmarks / file_stat:0,mean_us,5,66.5486,60.5553,70.3961
+IORuntimeBenchmarks / files_idle:0,cpu_us,5,29.0,15.0,31.0
+IORuntimeBenchmarks / files_idle:0,voluntary_switches,5,1.0,1.0,1.0
+IORuntimeBenchmarks / file_backend:2,cold_us,5,161.131,145.691,209.981
+IORuntimeBenchmarks / file_stat:2,p50_us,5,57.948,52.112,60.827
+IORuntimeBenchmarks / file_stat:2,p95_us,5,127.908,116.278,136.393
+IORuntimeBenchmarks / file_stat:2,p99_us,5,149.001,143.168,162.888
+IORuntimeBenchmarks / file_stat:2,mean_us,5,70.506,63.6029,74.912
+IORuntimeBenchmarks / files_idle:2,cpu_us,5,23.0,16.0,48.0
+IORuntimeBenchmarks / files_idle:2,voluntary_switches,5,1.0,1.0,1.0
+IORuntimeFileBenchmarks / native,cold_open_us,5,739.08,553.106,758.877
+IORuntimeFileBenchmarks / native_read_at_64k,p50_us,5,61.409,53.736,79.336
+IORuntimeFileBenchmarks / native_read_at_64k,p95_us,5,141.691,119.004,153.032
+IORuntimeFileBenchmarks / native_read_at_64k,p99_us,5,159.895,148.97,190.053
+IORuntimeFileBenchmarks / native_read_at_64k,mean_us,5,75.5827,65.2662,90.7072
+IORuntimeFileBenchmarks / native_write_at_64k,p50_us,5,74.683,65.126,81.228
+IORuntimeFileBenchmarks / native_write_at_64k,p95_us,5,156.505,138.95,161.218
+IORuntimeFileBenchmarks / native_write_at_64k,p99_us,5,183.4,162.771,188.15
+IORuntimeFileBenchmarks / native_write_at_64k,mean_us,5,90.3037,79.048,93.6314
+IORuntimeFileBenchmarks / fallback,cold_open_us,5,205.348,188.475,388.551
+IORuntimeFileBenchmarks / fallback_read_at_64k,p50_us,5,58.563,52.187,64.371
+IORuntimeFileBenchmarks / fallback_read_at_64k,p95_us,5,127.839,120.054,137.588
+IORuntimeFileBenchmarks / fallback_read_at_64k,p99_us,5,150.239,143.655,160.607
+IORuntimeFileBenchmarks / fallback_read_at_64k,mean_us,5,70.1451,63.5769,78.1394
+IORuntimeFileBenchmarks / fallback_write_at_64k,p50_us,5,55.639,53.566,65.203
+IORuntimeFileBenchmarks / fallback_write_at_64k,p95_us,5,125.996,113.177,141.26
+IORuntimeFileBenchmarks / fallback_write_at_64k,p99_us,5,150.269,146.678,160.348
+IORuntimeFileBenchmarks / fallback_write_at_64k,mean_us,5,67.6318,64.4848,79.0311
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,timer_overshoot_p50_us,5,84.265,80.427,105.054
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,timer_overshoot_p95_us,5,117.824,114.437,150.165
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,timer_overshoot_p99_us,5,160.137,139.927,190.265
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,timer_overshoot_max_us,5,260.227,238.685,264.731
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,timer_overshoot_mean_us,5,85.9226,82.7355,109.669
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,cold_setup_open_us,5,708.968,543.287,854.785
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,elapsed_including_joins_us,5,1086080.0,1082950.0,1109830.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,join_drain_us,5,0.814,0.665,33.827
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,udp_exchanges,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,file_reads,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,file_writes,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,yield_callbacks,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,udp_exchanges_per_second,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=1,file_transfers_per_second,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,timer_overshoot_p50_us,5,3.326,3.031,3.436
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,timer_overshoot_p95_us,5,17.792,17.654,20.448
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,timer_overshoot_p99_us,5,44.666,38.158,60.814
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,timer_overshoot_max_us,5,176.97,168.138,242.202
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,timer_overshoot_mean_us,5,6.57613,6.1342,6.7173
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,cold_setup_open_us,5,348.13,186.718,439.503
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,elapsed_including_joins_us,5,1006730.0,1006310.0,1006900.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,join_drain_us,5,22.185,20.893,22.949
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,udp_exchanges,5,73223.0,72001.0,74303.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,file_reads,5,17611.0,17374.0,18081.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,file_writes,5,17585.0,17301.0,18049.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,yield_callbacks,5,116532.0,114646.0,118298.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,udp_exchanges_per_second,5,72733.5,71517.8,73837.1
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=1,file_transfers_per_second,5,34971.6,34437.2,35888.6
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,timer_overshoot_p50_us,5,86.196,82.598,107.78
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,timer_overshoot_p95_us,5,125.956,113.695,150.922
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,timer_overshoot_p99_us,5,161.654,143.721,179.348
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,timer_overshoot_max_us,5,243.925,200.912,1036.52
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,timer_overshoot_mean_us,5,90.1721,84.3094,111.083
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,cold_setup_open_us,5,525.007,245.637,614.558
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,elapsed_including_joins_us,5,1090360.0,1084510.0,1111300.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,join_drain_us,5,0.989,0.815,1.484
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,udp_exchanges,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,file_reads,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,file_writes,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,yield_callbacks,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,udp_exchanges_per_second,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=1,file_transfers_per_second,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,timer_overshoot_p50_us,5,23.82,22.107,25.454
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,timer_overshoot_p95_us,5,75.656,66.934,79.719
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,timer_overshoot_p99_us,5,109.648,106.533,133.589
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,timer_overshoot_max_us,5,354.486,202.783,1988.72
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,timer_overshoot_mean_us,5,29.0104,27.0899,32.5541
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,cold_setup_open_us,5,295.915,229.578,746.553
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,elapsed_including_joins_us,5,1029240.0,1027310.0,1032820.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,join_drain_us,5,37.133,24.74,52.611
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,udp_exchanges,5,48344.0,46553.0,49960.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,file_reads,5,18468.0,17494.0,19373.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,file_writes,5,16651.0,15786.0,17675.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,yield_callbacks,5,73064.0,70740.0,76077.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,udp_exchanges_per_second,5,47039.2,45137.3,48632.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=1,file_transfers_per_second,5,34171.1,32340.7,35882.2
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,timer_overshoot_p50_us,5,85.333,84.561,97.014
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,timer_overshoot_p95_us,5,122.754,116.039,142.724
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,timer_overshoot_p99_us,5,164.2,143.058,187.097
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,timer_overshoot_max_us,5,316.928,194.513,951.676
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,timer_overshoot_mean_us,5,88.238,85.8932,101.091
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,cold_setup_open_us,5,200.11,131.866,214.071
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,elapsed_including_joins_us,5,1088440.0,1086050.0,1101280.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,join_drain_us,5,0.873,0.67,1.269
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,udp_exchanges,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,file_reads,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,file_writes,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,yield_callbacks,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,udp_exchanges_per_second,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=runtime backend=3,file_transfers_per_second,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,timer_overshoot_p50_us,5,4.805,4.079,5.463
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,timer_overshoot_p95_us,5,30.608,24.458,38.251
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,timer_overshoot_p99_us,5,72.066,45.279,86.199
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,timer_overshoot_max_us,5,152.921,136.348,235.073
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,timer_overshoot_mean_us,5,9.18868,7.85018,11.4515
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,cold_setup_open_us,5,159.062,146.639,319.462
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,elapsed_including_joins_us,5,1009380.0,1008060.0,1011640.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,join_drain_us,5,39.403,19.943,75.494
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,udp_exchanges,5,50130.0,44982.0,51494.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,file_reads,5,19177.0,17391.0,20077.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,file_writes,5,20071.0,18187.0,21050.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,yield_callbacks,5,77747.0,69742.0,79701.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,udp_exchanges_per_second,5,49664.2,44464.3,51082.4
+IORuntimeMixedBenchmarks / mixed=1 continuations=runtime backend=3,file_transfers_per_second,5,38883.3,35168.5,40798.2
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,timer_overshoot_p50_us,5,84.484,79.448,94.245
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,timer_overshoot_p95_us,5,119.108,112.238,132.955
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,timer_overshoot_p99_us,5,151.664,141.17,166.357
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,timer_overshoot_max_us,5,198.086,193.466,479.848
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,timer_overshoot_mean_us,5,86.1214,82.3801,97.6873
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,cold_setup_open_us,5,270.022,190.483,436.992
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,elapsed_including_joins_us,5,1086300.0,1082610.0,1097890.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,join_drain_us,5,1.146,0.784,1.837
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,udp_exchanges,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,file_reads,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,file_writes,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,yield_callbacks,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,udp_exchanges_per_second,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=0 continuations=external_one_worker backend=3,file_transfers_per_second,5,0.0,0.0,0.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,timer_overshoot_p50_us,5,83.613,80.725,88.12
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,timer_overshoot_p95_us,5,620.229,568.533,687.033
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,timer_overshoot_p99_us,5,980.752,934.519,1009.36
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,timer_overshoot_max_us,5,1091.57,1047.6,1219.63
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,timer_overshoot_mean_us,5,139.946,132.9,143.647
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,cold_setup_open_us,5,192.86,188.566,372.869
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,elapsed_including_joins_us,5,1140160.0,1133170.0,1143930.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,join_drain_us,5,52.154,29.479,91.303
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,udp_exchanges,5,62579.0,61627.0,65070.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,file_reads,5,23863.0,22820.0,25104.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,file_writes,5,23863.0,22819.0,25104.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,yield_callbacks,5,94325.0,92936.0,98172.0
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,udp_exchanges_per_second,5,54705.2,54051.0,56983.2
+IORuntimeMixedBenchmarks / mixed=1 continuations=external_one_worker backend=3,file_transfers_per_second,5,42117.3,39896.6,43968.2
+IORuntimeNetworkBenchmarks / cold:8,setup_us,5,464.338,260.858,837.812
+IORuntimeNetworkBenchmarks / idle:8,cpu_us,5,33.0,22.0,78.0
+IORuntimeNetworkBenchmarks / idle:8,voluntary_switches,5,1.0,1.0,1.0
+IORuntimeNetworkBenchmarks / suspended_receive:8,p50_us,5,43.877,40.553,61.274
+IORuntimeNetworkBenchmarks / suspended_receive:8,p95_us,5,96.815,90.189,108.795
+IORuntimeNetworkBenchmarks / suspended_receive:8,p99_us,5,130.079,123.759,147.185
+IORuntimeNetworkBenchmarks / suspended_receive:8,mean_us,5,54.3409,49.347,65.9728
+IORuntimeNetworkBenchmarks / suspended_receive:8,operations_per_second_including_rearm,5,9575.25,7975.07,10522.9
+IORuntimeNetworkBenchmarks / cancel_all:8,join_us,5,262.248,254.815,421.639
+IORuntimeNetworkBenchmarks / shutdown:8,us,5,102.751,50.021,122.318
+IORuntimeNetworkBenchmarks / cold:1024,setup_us,5,114718.0,100265.0,126724.0
+IORuntimeNetworkBenchmarks / idle:1024,cpu_us,5,27.0,25.0,41.0
+IORuntimeNetworkBenchmarks / idle:1024,voluntary_switches,5,1.0,1.0,1.0
+IORuntimeNetworkBenchmarks / suspended_receive:1024,p50_us,5,46.278,44.11,57.758
+IORuntimeNetworkBenchmarks / suspended_receive:1024,p95_us,5,101.107,97.943,112.677
+IORuntimeNetworkBenchmarks / suspended_receive:1024,p99_us,5,136.058,123.773,154.227
+IORuntimeNetworkBenchmarks / suspended_receive:1024,mean_us,5,56.1367,54.2543,64.1203
+IORuntimeNetworkBenchmarks / suspended_receive:1024,operations_per_second_including_rearm,5,9256.31,8162.19,9658.83
+IORuntimeNetworkBenchmarks / cancel_all:1024,join_us,5,35908.8,34149.4,40498.5
+IORuntimeNetworkBenchmarks / shutdown:1024,us,5,80.013,64.936,145.741

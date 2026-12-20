@@ -5,6 +5,7 @@
 #include <NGIN/Primitives.hpp>
 #include <NGIN/Text/String.hpp>
 #include <NGIN/Utilities/Error.hpp>
+#include <string_view>
 
 namespace NGIN::IO
 {
@@ -50,6 +51,21 @@ namespace NGIN::IO
         explicit IOError(IOErrorCode errorCode, Int32 errorSystemCode = 0) noexcept
             : code(errorCode), systemCode(errorSystemCode)
         {
+        }
+
+        /// @brief Attach optional diagnostics without losing the primary failure
+        /// if the system is too short of memory to copy a path or message.
+        void SetContext(std::string_view description, const Path& primary, const Path& secondary = {}) noexcept
+        {
+            try
+            {
+                path          = primary;
+                secondaryPath = secondary;
+                message       = description;
+            } catch (...)
+            {
+                // Numeric codes are sufficient even when diagnostics are partial.
+            }
         }
 
         /// @brief Converts this payload to the common error-domain representation.

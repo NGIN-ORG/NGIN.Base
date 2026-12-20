@@ -25,19 +25,13 @@ are not standalone public contracts.
 
 ## Dependency direction
 
-```text
-Foundation
-   `--> Execution --> IORuntime --> IO --> Serialization --> Crypto --.
-                            `--> Net --------------------------------> NetTLS
-```
-
-In explicit terms:
+Each component lists its direct dependencies below.
 
 - Foundation has no NGIN.Base component dependency.
 - Execution depends on Foundation.
 - IORuntime depends on Foundation and Execution.
 - IO depends on Foundation, Execution, and IORuntime.
-- Serialization depends on Foundation and IO.
+- Serialization depends only on Foundation. Link IO explicitly for filesystem access.
 - Crypto depends on Foundation, IO, and Serialization.
 - Net depends on Foundation, Execution, and IORuntime.
 - NetTLS depends on Net and Crypto.
@@ -48,9 +42,8 @@ IO and Net supply their factories through a private attachment boundary; the
 runtime has no link-time reference to either factory. Applications
 that need TLS include `<NGIN/NetTLS.hpp>` and link `NGIN::Base::NetTLS`.
 
-The 2026-08-05 public-header include audit found no dependency outside these
-allowed directions. The compiled targets enforce the same direction through
-their public target links.
+Configuration checks public includes against these directions. The installed
+consumer tests check the independent component closures and preferred linkage.
 
 ## CMake targets
 

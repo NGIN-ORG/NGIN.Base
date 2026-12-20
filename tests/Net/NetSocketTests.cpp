@@ -6,14 +6,6 @@
 #include <memory>
 #include <vector>
 
-#if defined(NGIN_PLATFORM_WINDOWS)
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#else
-#include <arpa/inet.h>
-#include <netinet/in.h>
-#include <sys/socket.h>
-#endif
 
 #include <NGIN/Async/Cancellation.hpp>
 #include <NGIN/Async/Task.hpp>
@@ -40,35 +32,9 @@ namespace NGIN::Net
     {
         NGIN::UInt16 GetBoundPort(const SocketHandle& handle)
         {
-            sockaddr_storage storage {};
-#if defined(NGIN_PLATFORM_WINDOWS)
-            int        length = static_cast<int>(sizeof(storage));
-            const auto socket = static_cast<SOCKET>(handle.Native());
-            if (::getsockname(socket, reinterpret_cast<sockaddr*>(&storage), &length) != 0)
-            {
-                return 0;
-            }
-#else
-            socklen_t  length = static_cast<socklen_t>(sizeof(storage));
-            const auto socket = static_cast<int>(handle.Native());
-            if (::getsockname(socket, reinterpret_cast<sockaddr*>(&storage), &length) != 0)
-            {
-                return 0;
-            }
-#endif
-
-            if (storage.ss_family == AF_INET)
-            {
-                const auto* addr = reinterpret_cast<const sockaddr_in*>(&storage);
-                return static_cast<NGIN::UInt16>(ntohs(addr->sin_port));
-            }
-            if (storage.ss_family == AF_INET6)
-            {
-                const auto* addr = reinterpret_cast<const sockaddr_in6*>(&storage);
-                return static_cast<NGIN::UInt16>(ntohs(addr->sin6_port));
-            }
-
-            return 0;
+            const auto endpoint = handle.LocalEndpoint();
+            REQUIRE(endpoint.has_value());
+            return endpoint->port;
         }
 
         void SleepBrief() noexcept
@@ -1273,3 +1239,34 @@ namespace NGIN::Net
         client.Close();
     }
 }// namespace NGIN::Net
+
+TEST_CASE("LocalEndpoint tracks ephemeral addresses across move and close", "[Net][Sockets]")
+{
+    using namespace NGIN::Net;
+    for (auto family: {AddressFamily::V4, AddressFamily::V6})
+    {
+        const auto address = family == AddressFamily::V4 ? IpAddress::LoopbackV4() : IpAddress::LoopbackV6();
+        auto       check   = [&](auto socket) {
+            REQUIRE(socket.Handle().LocalEndpoint().error().code == NetErrorCode::Disconnected);
+            auto opened = socket.Open(family);
+            if (!opened && family == AddressFamily::V6 && opened.error().code == NetErrorCode::AddressFamilyNotSupported)
+            {
+                WARN("IPv6 unavailable on this host");
+                return;
+            }
+            REQUIRE(opened.has_value());
+            REQUIRE(socket.Bind({address, 0}).has_value());
+            const auto local = socket.Handle().LocalEndpoint();
+            REQUIRE(local.has_value());
+            CHECK(local->port != 0);
+            CHECK(local->address == address);
+            auto moved = std::move(socket);
+            CHECK(socket.Handle().LocalEndpoint().error().code == NetErrorCode::Disconnected);
+            CHECK(moved.Handle().LocalEndpoint().value() == local.value());
+            moved.Handle().Close();
+            CHECK(moved.Handle().LocalEndpoint().error().code == NetErrorCode::Disconnected);
+        };
+        check(TcpListener {});
+        check(UdpSocket {});
+    }
+}

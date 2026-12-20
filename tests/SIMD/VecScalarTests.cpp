@@ -501,11 +501,11 @@ TEST_CASE("Runtime-dispatched byte scans match scalar results")
 
 TEST_CASE("Runtime-dispatched scans preserve unaligned boundaries and tails")
 {
-    constexpr std::array<std::size_t, 12> lengths {0, 1, 15, 16, 17, 31, 32, 33, 127, 128, 129, 257};
-    std::array<std::uint8_t, 320>         storage {};
+    constexpr std::array<std::size_t, 15>     lengths {0, 1, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129, 257};
+    alignas(64) std::array<std::uint8_t, 320> storage {};
     CHECK(FindEqByteRuntime(static_cast<const std::uint8_t*>(nullptr), 0, 0) == 0);
 
-    for (std::size_t offset = 0; offset < 32; ++offset)
+    for (std::size_t offset = 0; offset < 64; ++offset)
     {
         for (const std::size_t length: lengths)
         {
@@ -522,6 +522,9 @@ TEST_CASE("Runtime-dispatched scans preserve unaligned boundaries and tails")
                     CHECK(FindAnyByteRuntime(data, length,
                                              static_cast<std::uint8_t>('q'),
                                              static_cast<std::uint8_t>('x')) == position);
+                    const std::uint8_t q = 'q', x = 'x', y = 'y', z = 'z';
+                    CHECK(FindAnyByteRuntime(data, length, q, y, x) == FindAnyByte<ScalarTag>(data, length, q, y, x));
+                    CHECK(FindAnyByteRuntime(data, length, q, y, z, x) == FindAnyByte<ScalarTag>(data, length, q, y, z, x));
                     data[position] = static_cast<std::uint8_t>('a');
                 }
             }

@@ -1,0 +1,166 @@
+regressions-before.log
+Constructor threw after 4 calls, live allocations = 2
+Remove threw, contains(1) = 0, size = 1, empty = 0
+Epoch callbacks after worker exit and 5 main-thread drains = 0
+read 1: InvalidTaskUsage=1
+read 2: size 1, first char X
+read 3: size 1, first char Y
+fsync file
+atomic success=1
+fsync file
+AppendAllText success=1, requested 8, written 4
+ReadAllText: terminate on bad_alloc
+
+map-before.log
+LocalEpoch allocations=103744 bytes=3184640 peak=58880 pending_before_drain=0 retained=0
+HazardPointers allocations=103744 bytes=3184640 peak=58880 pending_before_drain=0 retained=0
+ManualQuiesce allocations=103744 bytes=3184640 peak=1795160 pending_before_drain=4096 retained=0
+
+map-after.log
+LocalEpoch allocations=103744 bytes=3184640 peak=58880 pending_before_drain=0 retained=0
+HazardPointers allocations=103744 bytes=3184640 peak=58880 pending_before_drain=0 retained=0
+ManualQuiesce allocations=103744 bytes=3184640 peak=1795160 pending_before_drain=4096 retained=0
+
+timing/candidate-IORuntimeFileAllocationBenchmarks-0.txt
+File allocation workload: requested C++ bytes; includes runtime/executor/file initialization and teardown; no latency acceptance data
+capacity=64 handles=2 external_cooperative_executors=4 rounds=16 accepted_per_round=64 rejected_per_round=256
+native operations=5120 allocations=43424 requested_bytes=32945280 peak_live_bytes_above_floor=591864 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+file allocation benchmark failed: file overload admitted an extra read
+
+file-allocation-recheck.log
+File allocation workload: requested C++ bytes; includes runtime/executor/file initialization and teardown; no latency acceptance data
+capacity=64 handles=2 external_cooperative_executors=4 rounds=16 accepted_per_round=64 rejected_per_round=256
+native operations=5120 allocations=43424 requested_bytes=32945280 peak_live_bytes_above_floor=591864 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+fallback operations=5120 allocations=43616 requested_bytes=32893184 peak_live_bytes_above_floor=587680 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+
+timing/candidate-IORuntimeAllocationBenchmarks-0.txt
+Runtime allocation workload: requested C++ bytes; instrumented process; no latency acceptance data
+overload_capacity=64 rounds=128 rejected_per_round=1024 timer_deadline_seconds=3600 timer_payload_bytes=1024
+instrumentation_check=passed ordinary/array/aligned/zero/pmr/overflow/concurrent/free
+submission_overload operations=139264 allocations=8192 requested_bytes=917504 peak_live_bytes_above_floor=7168 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+completion_overload operations=139264 allocations=8192 requested_bytes=917504 peak_live_bytes_above_floor=7168 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+long_timer_overload operations=139264 allocations=16384 requested_bytes=9502720 peak_live_bytes_above_floor=74240 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+long_delay_task_overload operations=5120 allocations=47360 requested_bytes=13492864 peak_live_bytes_above_floor=184504 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+socket_operation_overload operations=5120 allocations=48384 requested_bytes=17433216 peak_live_bytes_above_floor=263496 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+socket_registration_overload operations=5120 allocations=68864 requested_bytes=19792512 peak_live_bytes_above_floor=264072 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+runtime_ready_receive operations=2000 allocations=42000 requested_bytes=9248000 peak_live_bytes_above_floor=4624 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+runtime_suspended_receive operations=2000 allocations=42000 requested_bytes=9248000 peak_live_bytes_above_floor=4624 first_rejection_retained_bytes_max=0 retained_bytes_above_floor=0
+runtime_ready_receive_callbacks operations=2000 submissions=0 submission_callbacks=0 reservations=6000 completion_callbacks=6000
+runtime_suspended_receive_callbacks operations=2000 submissions=0 submission_callbacks=0 reservations=6000 completion_callbacks=6000
+
+timing/candidate-AsyncRuntimeAllocationBenchmarks-0.txt
+promise_bytes=360 execution_state_bytes=256 task_bytes=104 context_bytes=120 environment_bytes=104 frame_bytes=unavailable (promise size excludes compiler frame storage)
+environment-copy-empty samples=1000 mean_us=0.013678 p50_us=0.014 p95_us=0.014 p99_us=0.015 allocations_per_sample=0 bytes_per_sample=0
+ready-value-run samples=1000 mean_us=0.019926 p50_us=0.02 p95_us=0.02 p99_us=0.021 allocations_per_sample=0 bytes_per_sample=0
+ready-void-run samples=1000 mean_us=0.017991 p50_us=0.018 p95_us=0.019 p99_us=0.028 allocations_per_sample=0 bytes_per_sample=0
+ready-error-run samples=1000 mean_us=0.033829 p50_us=0.033 p95_us=0.035 p99_us=0.047 allocations_per_sample=0 bytes_per_sample=0
+ready-domain-run samples=1000 mean_us=0.025472 p50_us=0.025 p95_us=0.026 p99_us=0.037 allocations_per_sample=0 bytes_per_sample=0
+ready-stopped-run samples=1000 mean_us=0.022324 p50_us=0.022 p95_us=0.023 p99_us=0.024 allocations_per_sample=0 bytes_per_sample=0
+construction workers=1 cancellation=0 depth=1 samples=1000 mean_us=0.058105 p50_us=0.058 p95_us=0.059 p99_us=0.061 allocations_per_sample=1 bytes_per_sample=688
+child workers=1 cancellation=0 depth=1 samples=1000 mean_us=32.0467 p50_us=27.45 p95_us=57.605 p99_us=72.524 allocations_per_sample=13 bytes_per_sample=3048
+yield workers=1 cancellation=0 depth=1 samples=1000 mean_us=31.4324 p50_us=26.149 p95_us=60.769 p99_us=81.796 allocations_per_sample=13 bytes_per_sample=3048
+construction workers=1 cancellation=0 depth=8 samples=1000 mean_us=0.064948 p50_us=0.063 p95_us=0.075 p99_us=0.08 allocations_per_sample=1 bytes_per_sample=688
+child workers=1 cancellation=0 depth=8 samples=1000 mean_us=32.425 p50_us=26.832 p95_us=64.26 p99_us=74.623 allocations_per_sample=20 bytes_per_sample=7864
+yield workers=1 cancellation=0 depth=8 samples=1000 mean_us=31.9176 p50_us=27.279 p95_us=54.259 p99_us=72.148 allocations_per_sample=20 bytes_per_sample=7864
+construction workers=1 cancellation=0 depth=64 samples=1000 mean_us=0.058105 p50_us=0.058 p95_us=0.059 p99_us=0.06 allocations_per_sample=1 bytes_per_sample=688
+child workers=1 cancellation=0 depth=64 samples=1000 mean_us=42.2158 p50_us=34.972 p95_us=77.314 p99_us=94.942 allocations_per_sample=76 bytes_per_sample=46392
+yield workers=1 cancellation=0 depth=64 samples=1000 mean_us=40.5035 p50_us=34.147 p95_us=74.165 p99_us=86.687 allocations_per_sample=76 bytes_per_sample=46392
+context-copy workers=1 cancellation=0 samples=1000 mean_us=0.024079 p50_us=0.024 p95_us=0.025 p99_us=0.025 allocations_per_sample=0 bytes_per_sample=0
+construction workers=1 cancellation=1 depth=1 samples=1000 mean_us=0.123477 p50_us=0.123 p95_us=0.126 p99_us=0.128 allocations_per_sample=1 bytes_per_sample=688
+child workers=1 cancellation=1 depth=1 samples=1000 mean_us=31.6135 p50_us=26.908 p95_us=55.591 p99_us=82.509 allocations_per_sample=13 bytes_per_sample=3048
+yield workers=1 cancellation=1 depth=1 samples=1000 mean_us=32.215 p50_us=27.061 p95_us=57.854 p99_us=84.386 allocations_per_sample=16 bytes_per_sample=3672
+construction workers=1 cancellation=1 depth=8 samples=1000 mean_us=0.058965 p50_us=0.059 p95_us=0.06 p99_us=0.061 allocations_per_sample=1 bytes_per_sample=688
+child workers=1 cancellation=1 depth=8 samples=1000 mean_us=32.8805 p50_us=27.157 p95_us=60.38 p99_us=80.385 allocations_per_sample=20 bytes_per_sample=7864
+yield workers=1 cancellation=1 depth=8 samples=1000 mean_us=33.2994 p50_us=28.06 p95_us=58.179 p99_us=85.396 allocations_per_sample=23 bytes_per_sample=8488
+construction workers=1 cancellation=1 depth=64 samples=1000 mean_us=0.058608 p50_us=0.059 p95_us=0.06 p99_us=0.06 allocations_per_sample=1 bytes_per_sample=688
+child workers=1 cancellation=1 depth=64 samples=1000 mean_us=41.1519 p50_us=34.619 p95_us=68.246 p99_us=86.093 allocations_per_sample=76 bytes_per_sample=46392
+yield workers=1 cancellation=1 depth=64 samples=1000 mean_us=40.9732 p50_us=34.768 p95_us=70.613 p99_us=95.583 allocations_per_sample=79 bytes_per_sample=47016
+context-copy workers=1 cancellation=1 samples=1000 mean_us=0.0244 p50_us=0.024 p95_us=0.025 p99_us=0.026 allocations_per_sample=0 bytes_per_sample=0
+construction workers=1 cancellation=2 depth=1 samples=1000 mean_us=0.058811 p50_us=0.059 p95_us=0.06 p99_us=0.061 allocations_per_sample=1 bytes_per_sample=688
+child workers=1 cancellation=2 depth=1 samples=1000 mean_us=32.379 p50_us=26.243 p95_us=64.877 p99_us=75.753 allocations_per_sample=13 bytes_per_sample=3048
+yield workers=1 cancellation=2 depth=1 samples=1000 mean_us=31.0884 p50_us=26.139 p95_us=54.507 p99_us=80.484 allocations_per_sample=13 bytes_per_sample=3048
+construction workers=1 cancellation=2 depth=8 samples=1000 mean_us=0.058825 p50_us=0.059 p95_us=0.06 p99_us=0.061 allocations_per_sample=1 bytes_per_sample=688
+child workers=1 cancellation=2 depth=8 samples=1000 mean_us=34.168 p50_us=28.796 p95_us=63.839 p99_us=75.834 allocations_per_sample=20 bytes_per_sample=7864
+yield workers=1 cancellation=2 depth=8 samples=1000 mean_us=34.7486 p50_us=29.559 p95_us=61.151 p99_us=82.458 allocations_per_sample=20 bytes_per_sample=7864
+construction workers=1 cancellation=2 depth=64 samples=1000 mean_us=0.06182 p50_us=0.062 p95_us=0.063 p99_us=0.065 allocations_per_sample=1 bytes_per_sample=688
+child workers=1 cancellation=2 depth=64 samples=1000 mean_us=41.6407 p50_us=35.164 p95_us=76.491 p99_us=86.813 allocations_per_sample=76 bytes_per_sample=46392
+yield workers=1 cancellation=2 depth=64 samples=1000 mean_us=48.3431 p50_us=41.143 p95_us=87.749 p99_us=103.965 allocations_per_sample=76 bytes_per_sample=46392
+context-copy workers=1 cancellation=2 samples=1000 mean_us=0.024428 p50_us=0.024 p95_us=0.025 p99_us=0.025 allocations_per_sample=0 bytes_per_sample=0
+construction workers=4 cancellation=0 depth=1 samples=1000 mean_us=0.059902 p50_us=0.06 p95_us=0.061 p99_us=0.063 allocations_per_sample=1 bytes_per_sample=688
+child workers=4 cancellation=0 depth=1 samples=1000 mean_us=45.7599 p50_us=30.713 p95_us=118.823 p99_us=166.129 allocations_per_sample=13 bytes_per_sample=3048
+yield workers=4 cancellation=0 depth=1 samples=1000 mean_us=45.4701 p50_us=30.861 p95_us=116.04 p99_us=185.021 allocations_per_sample=13 bytes_per_sample=3048
+construction workers=4 cancellation=0 depth=8 samples=1000 mean_us=0.058777 p50_us=0.059 p95_us=0.059 p99_us=0.065 allocations_per_sample=1 bytes_per_sample=688
+child workers=4 cancellation=0 depth=8 samples=1000 mean_us=45.5835 p50_us=31.157 p95_us=114.001 p99_us=161.264 allocations_per_sample=20 bytes_per_sample=7864
+yield workers=4 cancellation=0 depth=8 samples=1000 mean_us=48.1787 p50_us=31.464 p95_us=118.795 p99_us=164.02 allocations_per_sample=20 bytes_per_sample=7864
+construction workers=4 cancellation=0 depth=64 samples=1000 mean_us=0.058677 p50_us=0.059 p95_us=0.059 p99_us=0.06 allocations_per_sample=1 bytes_per_sample=688
+child workers=4 cancellation=0 depth=64 samples=1000 mean_us=65.5839 p50_us=48.428 p95_us=143.37 p99_us=174.284 allocations_per_sample=76 bytes_per_sample=46392
+yield workers=4 cancellation=0 depth=64 samples=1000 mean_us=68.9337 p50_us=51.675 p95_us=150.435 p99_us=199.218 allocations_per_sample=76 bytes_per_sample=46392
+context-copy workers=4 cancellation=0 samples=1000 mean_us=0.018454 p50_us=0.017 p95_us=0.022 p99_us=0.025 allocations_per_sample=0 bytes_per_sample=0
+construction workers=4 cancellation=1 depth=1 samples=1000 mean_us=0.058406 p50_us=0.058 p95_us=0.059 p99_us=0.066 allocations_per_sample=1 bytes_per_sample=688
+child workers=4 cancellation=1 depth=1 samples=1000 mean_us=42.1033 p50_us=31.081 p95_us=90.004 p99_us=140.44 allocations_per_sample=13 bytes_per_sample=3048
+yield workers=4 cancellation=1 depth=1 samples=1000 mean_us=47.2847 p50_us=31.708 p95_us=114.89 p99_us=155.952 allocations_per_sample=16 bytes_per_sample=3672
+construction workers=4 cancellation=1 depth=8 samples=1000 mean_us=0.058967 p50_us=0.059 p95_us=0.06 p99_us=0.06 allocations_per_sample=1 bytes_per_sample=688
+child workers=4 cancellation=1 depth=8 samples=1000 mean_us=46.0393 p50_us=31.409 p95_us=106.451 p99_us=151.118 allocations_per_sample=20 bytes_per_sample=7864
+yield workers=4 cancellation=1 depth=8 samples=1000 mean_us=52.4878 p50_us=39.385 p95_us=126.116 p99_us=167.418 allocations_per_sample=23 bytes_per_sample=8488
+construction workers=4 cancellation=1 depth=64 samples=1000 mean_us=0.058788 p50_us=0.059 p95_us=0.06 p99_us=0.06 allocations_per_sample=1 bytes_per_sample=688
+child workers=4 cancellation=1 depth=64 samples=1000 mean_us=62.2979 p50_us=47.46 p95_us=134.481 p99_us=172.751 allocations_per_sample=76 bytes_per_sample=46392
+yield workers=4 cancellation=1 depth=64 samples=1000 mean_us=66.7886 p50_us=49.22 p95_us=139.837 p99_us=185.726 allocations_per_sample=79 bytes_per_sample=47016
+context-copy workers=4 cancellation=1 samples=1000 mean_us=0.024423 p50_us=0.024 p95_us=0.025 p99_us=0.025 allocations_per_sample=0 bytes_per_sample=0
+construction workers=4 cancellation=2 depth=1 samples=1000 mean_us=0.059027 p50_us=0.059 p95_us=0.06 p99_us=0.061 allocations_per_sample=1 bytes_per_sample=688
+child workers=4 cancellation=2 depth=1 samples=1000 mean_us=44.7544 p50_us=31.117 p95_us=111.668 p99_us=148.568 allocations_per_sample=13 bytes_per_sample=3048
+yield workers=4 cancellation=2 depth=1 samples=1000 mean_us=45.6258 p50_us=31.131 p95_us=109.334 p99_us=169.415 allocations_per_sample=13 bytes_per_sample=3048
+construction workers=4 cancellation=2 depth=8 samples=1000 mean_us=0.058624 p50_us=0.059 p95_us=0.059 p99_us=0.06 allocations_per_sample=1 bytes_per_sample=688
+child workers=4 cancellation=2 depth=8 samples=1000 mean_us=47.9026 p50_us=32.138 p95_us=112.303 p99_us=160.66 allocations_per_sample=20 bytes_per_sample=7864
+yield workers=4 cancellation=2 depth=8 samples=1000 mean_us=51.412 p50_us=39.164 p95_us=118.985 p99_us=167.983 allocations_per_sample=20 bytes_per_sample=7864
+construction workers=4 cancellation=2 depth=64 samples=1000 mean_us=0.058816 p50_us=0.059 p95_us=0.06 p99_us=0.06 allocations_per_sample=1 bytes_per_sample=688
+child workers=4 cancellation=2 depth=64 samples=1000 mean_us=62.668 p50_us=47.102 p95_us=136.121 p99_us=168.598 allocations_per_sample=76 bytes_per_sample=46392
+yield workers=4 cancellation=2 depth=64 samples=1000 mean_us=136.983 p50_us=132.089 p95_us=228.645 p99_us=290.859 allocations_per_sample=76 bytes_per_sample=46392
+context-copy workers=4 cancellation=2 samples=1000 mean_us=0.024441 p50_us=0.024 p95_us=0.025 p99_us=0.026 allocations_per_sample=0 bytes_per_sample=0
+registration cancellation=0 samples=1000 mean_us=0.017638 p50_us=0.018 p95_us=0.02 p99_us=0.021 allocations_per_sample=0 bytes_per_sample=0
+link cancellation=0 samples=1000 mean_us=0.111122 p50_us=0.105 p95_us=0.137 p99_us=0.158 allocations_per_sample=3 bytes_per_sample=272
+registration cancellation=1 samples=1000 mean_us=0.106369 p50_us=0.106 p95_us=0.108 p99_us=0.11 allocations_per_sample=1 bytes_per_sample=176
+link cancellation=1 samples=1000 mean_us=0.247806 p50_us=0.246 p95_us=0.25 p99_us=0.287 allocations_per_sample=5 bytes_per_sample=504
+registration cancellation=2 samples=1000 mean_us=0.123056 p50_us=0.123 p95_us=0.124 p99_us=0.126 allocations_per_sample=1 bytes_per_sample=176
+link cancellation=2 samples=1000 mean_us=0.149442 p50_us=0.149 p95_us=0.151 p99_us=0.152 allocations_per_sample=4 bytes_per_sample=328
+runtime child depth=1 cancellation=0 samples=1000 mean_us=1.99856 p50_us=1.913 p95_us=2.029 p99_us=2.527 allocations_per_sample=13 bytes_per_sample=3048
+runtime yield depth=1 cancellation=0 samples=1000 mean_us=2.0951 p50_us=2.04 p95_us=2.128 p99_us=2.278 allocations_per_sample=14 bytes_per_sample=3160
+runtime child depth=8 cancellation=0 samples=1000 mean_us=3.17751 p50_us=2.659 p95_us=3.928 p99_us=4.143 allocations_per_sample=20 bytes_per_sample=7864
+runtime yield depth=8 cancellation=0 samples=1000 mean_us=3.08131 p50_us=2.757 p95_us=4.003 p99_us=4.111 allocations_per_sample=21 bytes_per_sample=7976
+runtime child depth=64 cancellation=0 samples=1000 mean_us=13.223 p50_us=9.999 p95_us=19.839 p99_us=35.112 allocations_per_sample=76 bytes_per_sample=46392
+runtime yield depth=64 cancellation=0 samples=1000 mean_us=11.6417 p50_us=10.274 p95_us=19.74 p99_us=26.903 allocations_per_sample=77 bytes_per_sample=46504
+runtime child depth=1 cancellation=1 samples=1000 mean_us=1.94444 p50_us=1.916 p95_us=2.013 p99_us=2.153 allocations_per_sample=13 bytes_per_sample=3048
+runtime yield depth=1 cancellation=1 samples=1000 mean_us=2.46292 p50_us=2.407 p95_us=2.553 p99_us=3.361 allocations_per_sample=17 bytes_per_sample=3784
+runtime child depth=8 cancellation=1 samples=1000 mean_us=3.13926 p50_us=2.694 p95_us=3.828 p99_us=3.996 allocations_per_sample=20 bytes_per_sample=7864
+runtime yield depth=8 cancellation=1 samples=1000 mean_us=4.35059 p50_us=4.267 p95_us=4.472 p99_us=6.001 allocations_per_sample=24 bytes_per_sample=8600
+runtime child depth=64 cancellation=1 samples=1000 mean_us=13.0564 p50_us=13.584 p95_us=19.12 p99_us=27.877 allocations_per_sample=76 bytes_per_sample=46392
+runtime yield depth=64 cancellation=1 samples=1000 mean_us=10.9198 p50_us=10.479 p95_us=10.744 p99_us=19.943 allocations_per_sample=80 bytes_per_sample=47128
+runtime child depth=1 cancellation=2 samples=1000 mean_us=1.98132 p50_us=1.918 p95_us=2.137 p99_us=2.67 allocations_per_sample=13 bytes_per_sample=3048
+runtime yield depth=1 cancellation=2 samples=1000 mean_us=1.97251 p50_us=1.946 p95_us=2.04 p99_us=2.469 allocations_per_sample=13 bytes_per_sample=3048
+runtime child depth=8 cancellation=2 samples=1000 mean_us=2.63997 p50_us=2.615 p95_us=2.653 p99_us=2.788 allocations_per_sample=20 bytes_per_sample=7864
+runtime yield depth=8 cancellation=2 samples=1000 mean_us=3.37151 p50_us=3.343 p95_us=3.378 p99_us=4.203 allocations_per_sample=20 bytes_per_sample=7864
+runtime child depth=64 cancellation=2 samples=1000 mean_us=11.2474 p50_us=9.957 p95_us=10.837 p99_us=59.763 allocations_per_sample=76 bytes_per_sample=46392
+runtime yield depth=64 cancellation=2 samples=1000 mean_us=17.6352 p50_us=16.242 p95_us=22.358 p99_us=37.984 allocations_per_sample=76 bytes_per_sample=46392
+structural depth=1 submissions=0 reservations=2 deliveries=3
+structural depth=8 submissions=0 reservations=2 deliveries=3
+structural depth=64 submissions=0 reservations=2 deliveries=3
+file-synthetic workers=0 layer=0 samples=1000 mean_us=1.91157 p50_us=1.897 p95_us=1.938 p99_us=2.017 allocations_per_sample=13 bytes_per_sample=3296
+file-synthetic workers=0 layer=1 samples=1000 mean_us=2.07848 p50_us=2.026 p95_us=2.11 p99_us=2.441 allocations_per_sample=13 bytes_per_sample=4280
+file-synthetic workers=0 layer=2 samples=1000 mean_us=2.39735 p50_us=2.157 p95_us=2.884 p99_us=3.123 allocations_per_sample=14 bytes_per_sample=5240
+file-synthetic workers=1 layer=0 samples=1000 mean_us=31.8422 p50_us=26.893 p95_us=56.89 p99_us=77.358 allocations_per_sample=13 bytes_per_sample=3296
+file-synthetic workers=1 layer=1 samples=1000 mean_us=33.1541 p50_us=28.466 p95_us=61.625 p99_us=82.544 allocations_per_sample=13 bytes_per_sample=4280
+file-synthetic workers=1 layer=2 samples=1000 mean_us=34.863 p50_us=29.126 p95_us=63.959 p99_us=82.44 allocations_per_sample=14 bytes_per_sample=5240
+file-synthetic workers=4 layer=0 samples=1000 mean_us=45.3418 p50_us=31.306 p95_us=108.876 p99_us=159.058 allocations_per_sample=13 bytes_per_sample=3296
+file-synthetic workers=4 layer=1 samples=1000 mean_us=48.1446 p50_us=31.714 p95_us=121.072 p99_us=170.589 allocations_per_sample=13 bytes_per_sample=4280
+file-synthetic workers=4 layer=2 samples=1000 mean_us=46.9195 p50_us=31.949 p95_us=105.731 p99_us=142.116 allocations_per_sample=14 bytes_per_sample=5240
+fairness depth=4096 batch=16 samples=1000 mean_us=748.807 p50_us=714.444 p95_us=938.692 p99_us=1172.99 allocations_per_sample=4110 bytes_per_sample=2.52574e+06
+fairness-progress batch=16 timer_at_entry=16 unrelated_at_entry=16 polls=513 max_entries_per_poll=16
+fairness depth=4096 batch=64 samples=1000 mean_us=593.123 p50_us=563.891 p95_us=752.481 p99_us=950.304 allocations_per_sample=4110 bytes_per_sample=2.52574e+06
+fairness-progress batch=64 timer_at_entry=64 unrelated_at_entry=64 polls=129 max_entries_per_poll=64
+fairness depth=4096 batch=256 samples=1000 mean_us=539.741 p50_us=516.589 p95_us=667.632 p99_us=972.48 allocations_per_sample=4110 bytes_per_sample=2.52574e+06
+fairness-progress batch=256 timer_at_entry=256 unrelated_at_entry=256 polls=33 max_entries_per_poll=256
+active-cancel depth=1 samples=1000 mean_us=2.0944 p50_us=1.888 p95_us=2.6 p99_us=2.783 allocations_per_sample=20 bytes_per_sample=4120
+scope-spawn-join depth=1 samples=1000 mean_us=3.98429 p50_us=2.558 p95_us=2.903 p99_us=13.702 allocations_per_sample=26 bytes_per_sample=5760
+active-cancel depth=8 samples=1000 mean_us=3.37763 p50_us=3.12 p95_us=4.286 p99_us=4.584 allocations_per_sample=27 bytes_per_sample=9048
+scope-spawn-join depth=8 samples=1000 mean_us=3.96243 p50_us=2.728 p95_us=4.762 p99_us=12.356 allocations_per_sample=33 bytes_per_sample=10576
+active-cancel depth=64 samples=1000 mean_us=17.7191 p50_us=14.42 p95_us=23.115 p99_us=62.03 allocations_per_sample=83 bytes_per_sample=48472
+scope-spawn-join depth=64 samples=1000 mean_us=10.527 p50_us=9.357 p95_us=17.626 p99_us=24.579 allocations_per_sample=89 bytes_per_sample=49104

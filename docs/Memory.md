@@ -454,3 +454,19 @@ potentially observed storage.
 operational inspection. Counts refer to reclamation records (a record may own an entire cloned chain or table), not
 individual nodes. User nodes and tables use the map's allocator; small reclamation metadata records use the system
 heap so their lifetime is independent of allocator state during deferred destruction.
+
+## Experimental standalone epoch domain
+
+Include `<NGIN/Memory/EpochReclaimer.hpp>` explicitly and link Foundation.
+This opt-in domain is independent of the map policies. Enter a guard before
+acquiring a pointer. Unlink the object before retiring it. The domain keeps
+an ordered list of live guards under a mutex and owns pending retirements
+after a worker exits. Each nested guard pins its own epoch. The list uses
+storage in each guard, with no fixed thread capacity or thread-local cleanup.
+
+Any participant may call `ForceDrain()`. It extracts the eligible prefix
+and invokes nonthrowing callbacks outside the lock. A callback can retire
+another object. Drain again for work deferred to a later batch. Allocation
+failure before acceptance leaves ownership with the caller. Before unloading
+the library, stop admission, join all participants, release guards and finish
+draining. All participants must share the same loaded Foundation instance.

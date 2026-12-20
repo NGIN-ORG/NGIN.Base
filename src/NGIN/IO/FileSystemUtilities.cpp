@@ -1,8 +1,11 @@
 #include <NGIN/IO/FileSystemUtilities.hpp>
+#include <cerrno>
+#include <stdexcept>
 
 #include <NGIN/Utilities/Expected.hpp>
 
 #include <chrono>
+#include <limits>
 #include <string>
 #include <string_view>
 
@@ -14,8 +17,7 @@ namespace NGIN::IO
         {
             IOError error;
             error.code    = code;
-            error.path    = path;
-            error.message = message;
+            error.SetContext(message, path);
             return error;
         }
 
@@ -45,7 +47,7 @@ namespace NGIN::IO
                 if (!write.has_value())
                     return ResultVoid(NGIN::Utilities::Unexpected<IOError>(std::move(write.error())));
                 const UIntSize n = write.value();
-                if (n == 0)
+                if (n == 0 || n > bytes.size() - total)
                     return ResultVoid(NGIN::Utilities::Unexpected<IOError>(MakeError(IOErrorCode::SystemError, "short write", path)));
                 total += n;
             }
@@ -54,6 +56,7 @@ namespace NGIN::IO
     }// namespace
 
     Result<NGIN::Containers::Vector<NGIN::Byte>> ReadAllBytes(IFileSystem& fs, const Path& path) noexcept
+    try
     {
         FileOpenOptions options;
         options.access      = FileAccess::Read;
@@ -68,7 +71,9 @@ namespace NGIN::IO
             return Result<NGIN::Containers::Vector<NGIN::Byte>>(NGIN::Utilities::Unexpected<IOError>(std::move(sizeResult.error())));
 
         NGIN::Containers::Vector<NGIN::Byte> bytes;
-        const auto                           fileSize = static_cast<UIntSize>(sizeResult.value());
+        if (sizeResult.value() > static_cast<UInt64>((std::numeric_limits<std::ptrdiff_t>::max)()))
+            return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
+        const auto fileSize = static_cast<UIntSize>(sizeResult.value());
         if (fileSize > 0)
             bytes.Reserve(fileSize);
 
@@ -81,14 +86,23 @@ namespace NGIN::IO
             const UIntSize n = read.value();
             if (n == 0)
                 break;
+            if (n > sizeof(temp) || n > static_cast<UIntSize>((std::numeric_limits<std::ptrdiff_t>::max)()) - bytes.Size())
+                return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
             for (UIntSize i = 0; i < n; ++i)
                 bytes.PushBack(temp[i]);
         }
 
         return Result<NGIN::Containers::Vector<NGIN::Byte>>(std::move(bytes));
+    } catch (const std::bad_alloc&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+    } catch (const std::length_error&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
     }
 
     Result<NGIN::Text::String> ReadAllText(IFileSystem& fs, const Path& path) noexcept
+    try
     {
         auto bytes = ReadAllBytes(fs, path);
         if (!bytes.has_value())
@@ -99,6 +113,12 @@ namespace NGIN::IO
         if (data.Size() > 0)
             text.Append(std::string_view(reinterpret_cast<const char*>(data.data()), data.Size()));
         return Result<NGIN::Text::String>(std::move(text));
+    } catch (const std::bad_alloc&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+    } catch (const std::length_error&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
     }
 
     ResultVoid WriteAllBytes(IFileSystem& fs, const Path& path, std::span<const NGIN::Byte> bytes) noexcept
@@ -123,6 +143,7 @@ namespace NGIN::IO
     }
 
     ResultVoid WriteAllBytesAtomic(IFileSystem& fs, const Path& path, std::span<const NGIN::Byte> bytes, const AtomicWriteOptions& options) noexcept
+    try
     {
         if (options.createParentDirectories)
         {
@@ -197,6 +218,12 @@ namespace NGIN::IO
         if (lastAlreadyExistsError.code != IOErrorCode::None)
             return ResultVoid(NGIN::Utilities::Unexpected<IOError>(std::move(lastAlreadyExistsError)));
         return ResultVoid(NGIN::Utilities::Unexpected<IOError>(MakeError(IOErrorCode::AlreadyExists, "could not create atomic temp file", path)));
+    } catch (const std::bad_alloc&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+    } catch (const std::length_error&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
     }
 
     ResultVoid WriteAllTextAtomic(IFileSystem& fs, const Path& path, std::string_view text, const AtomicWriteOptions& options) noexcept
@@ -214,7 +241,7 @@ namespace NGIN::IO
         auto fileResult = fs.OpenFile(path, options);
         if (!fileResult.has_value())
             return ResultVoid(NGIN::Utilities::Unexpected<IOError>(std::move(fileResult.error())));
-        auto write = fileResult->Write(std::span<const NGIN::Byte>(reinterpret_cast<const NGIN::Byte*>(text.data()), text.size()));
+        auto write = WriteAllBytesToOpenFile(fileResult.value(), path, std::span<const NGIN::Byte>(reinterpret_cast<const NGIN::Byte*>(text.data()), text.size()));
         if (!write.has_value())
             return ResultVoid(NGIN::Utilities::Unexpected<IOError>(std::move(write.error())));
         return fileResult->Flush();

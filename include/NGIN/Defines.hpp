@@ -136,14 +136,8 @@
 #elif defined(__aarch64__) || defined(_M_ARM64) || defined(__arm__) || defined(_M_ARM)
 #if defined(_MSC_VER)
 #define NGIN_CPU_RELAX() __yield()
-#elif defined(__clang__)
-#define NGIN_CPU_RELAX() __builtin_arm_hint(1)
-#elif defined(__GNUC__)
-#if defined(__aarch64__)
-#define NGIN_CPU_RELAX() __builtin_aarch64_yield()
-#else
+#elif defined(__clang__) || defined(__GNUC__)
 #define NGIN_CPU_RELAX() __asm__ __volatile__("yield")
-#endif
 #else
 #define NGIN_CPU_RELAX() \
     do                   \

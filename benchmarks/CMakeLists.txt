@@ -273,6 +273,7 @@ if(NGIN_BASE_BENCHMARK_WITH_TBB)
 endif()
 
 ngin_add_benchmark(ConcurrentMapBench ConcurrentMapBench.cpp)
+ngin_add_benchmark(ConcurrentMapAllocationBench ConcurrentMapAllocationBench.cpp AllocationInstrumentation.cpp)
 if(_have_tbb)
   message(STATUS "TBB available (system or CPM); enabling the ConcurrentMapBench comparison")
   if(TARGET TBB::tbb)

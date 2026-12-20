@@ -1,5 +1,7 @@
 #include <NGIN/Async/ExecutorTransitions.hpp>
 #include <NGIN/IO/LocalFileSystem.hpp>
+#include <cerrno>
+#include <stdexcept>
 
 #include "AsyncDispatch.hpp"
 #include "FileOperationGate.hpp"
@@ -52,9 +54,7 @@ namespace NGIN::IO
         {
             IOError error;
             error.code          = code;
-            error.path          = path;
-            error.secondaryPath = secondary;
-            error.message       = message;
+            error.SetContext(message, path, secondary);
             return error;
         }
 
@@ -97,13 +97,11 @@ namespace NGIN::IO
             IOError error;
             error.code          = MapWindowsErrorCode(code);
             error.systemCode    = static_cast<int>(code);
-            error.path          = path;
-            error.secondaryPath = secondary;
-            error.message       = message;
+            error.SetContext(message, path, secondary);
             return error;
         }
 
-        [[nodiscard]] NativePath ToNativePath(const Path& path) noexcept
+        [[nodiscard]] NativePath ToNativePath(const Path& path)
         {
             const auto utf8 = path.View();
             if (utf8.empty())
@@ -544,7 +542,7 @@ namespace NGIN::IO
                 } catch (const std::bad_alloc&)
                 {
                     return Result<std::unique_ptr<LocalFileHandle>>(
-                            NGIN::Utilities::Unexpected<IOError>(MakeError(IOErrorCode::SystemError, "allocation failed", path)));
+                            NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM}));
                 }
             }
 
@@ -721,7 +719,7 @@ namespace NGIN::IO
                 return m_handle != INVALID_HANDLE_VALUE;
             }
 
-            ResultVoid OpenImpl(const Path& path, const FileOpenOptions& options) noexcept
+            ResultVoid OpenImpl(const Path& path, const FileOpenOptions& options)
             {
                 m_path     = path;
                 m_canRead  = options.access == FileAccess::Read || options.access == FileAccess::ReadWrite;
@@ -825,7 +823,7 @@ namespace NGIN::IO
                 } catch (const std::bad_alloc&)
                 {
                     return Result<std::unique_ptr<LocalDirectoryHandle>>(
-                            NGIN::Utilities::Unexpected<IOError>(MakeError(IOErrorCode::SystemError, "allocation failed", path)));
+                            NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM}));
                 }
             }
 
@@ -927,6 +925,7 @@ namespace NGIN::IO
         }
 
         ResultVoid CreateDirectoryNative(const Path& path, const DirectoryCreateOptions& options) noexcept
+        try
         {
             if (CreateDirectoryW(ToNativePath(path).c_str(), nullptr) != 0)
                 return {};
@@ -939,9 +938,16 @@ namespace NGIN::IO
                     return {};
             }
             return ResultVoid(NGIN::Utilities::Unexpected<IOError>(MakeWindowsError(error, "CreateDirectoryW failed", path)));
+        } catch (const std::bad_alloc&)
+        {
+            return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+        } catch (const std::length_error&)
+        {
+            return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
         }
 
         ResultVoid CreateDirectoriesNative(const Path& path, const DirectoryCreateOptions& options) noexcept
+        try
         {
             Path normalized = path.LexicallyNormal();
             if (normalized.IsEmpty() || normalized.IsRoot())
@@ -956,9 +962,16 @@ namespace NGIN::IO
             }
 
             return CreateDirectoryNative(normalized, options);
+        } catch (const std::bad_alloc&)
+        {
+            return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+        } catch (const std::length_error&)
+        {
+            return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
         }
 
         ResultVoid RemoveFileNative(const Path& path, const RemoveOptions& options) noexcept
+        try
         {
             if (DeleteFileW(ToNativePath(path).c_str()) != 0)
                 return {};
@@ -967,6 +980,12 @@ namespace NGIN::IO
             if (options.ignoreMissing && (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND || error == ERROR_INVALID_NAME))
                 return {};
             return ResultVoid(NGIN::Utilities::Unexpected<IOError>(MakeWindowsError(error, "DeleteFileW failed", path)));
+        } catch (const std::bad_alloc&)
+        {
+            return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+        } catch (const std::length_error&)
+        {
+            return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
         }
 
         ResultVoid     RemoveDirectoryNative(const Path& path, const RemoveOptions& options) noexcept;
@@ -1427,10 +1446,17 @@ namespace NGIN::IO
     }
 
     ResultVoid LocalFileSystem::Rename(const Path& from, const Path& to) noexcept
+    try
     {
         if (MoveFileExW(ToNativePath(from).c_str(), ToNativePath(to).c_str(), MOVEFILE_REPLACE_EXISTING) != 0)
             return {};
         return ResultVoid(NGIN::Utilities::Unexpected<IOError>(MakeWindowsError(GetLastError(), "MoveFileExW failed", from, to)));
+    } catch (const std::bad_alloc&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+    } catch (const std::length_error&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
     }
 
     ResultVoid LocalFileSystem::RenameNoReplace(const Path& from, const Path& to) noexcept
@@ -1442,6 +1468,7 @@ namespace NGIN::IO
 
     ResultVoid LocalFileSystem::ReplaceFile(
             const Path& source, const Path& destination, const ReplaceOptions& options) noexcept
+    try
     {
         if (options.flushParentDirectory)
         {
@@ -1476,6 +1503,12 @@ namespace NGIN::IO
         if (MoveFileExW(ToNativePath(source).c_str(), ToNativePath(destination).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0)
             return {};
         return ResultVoid(NGIN::Utilities::Unexpected<IOError>(MakeWindowsError(GetLastError(), "MoveFileExW replace failed", source, destination)));
+    } catch (const std::bad_alloc&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM});
+    } catch (const std::length_error&)
+    {
+        return NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, EOVERFLOW});
     }
 
     ResultVoid LocalFileSystem::CopyFile(const Path& from, const Path& to, const CopyOptions& options) noexcept
@@ -1512,7 +1545,7 @@ namespace NGIN::IO
         } catch (const std::bad_alloc&)
         {
             return Result<DirectoryEnumerator>(
-                    NGIN::Utilities::Unexpected<IOError>(MakeError(IOErrorCode::SystemError, "allocation failed", path)));
+                    NGIN::Utilities::Unexpected<IOError>(IOError {IOErrorCode::SystemError, ENOMEM}));
         }
     }
 

@@ -12,7 +12,9 @@
 
 namespace NGIN::IO
 {
-    /// @brief Reads an entire file into a byte vector.
+    /// @brief Reads until EOF. Whole-file helpers report allocation failure
+    /// as SystemError/ENOMEM and unrepresentable sizes as SystemError/EOVERFLOW.
+    /// Diagnostic strings and paths are optional under memory pressure.
     NGIN_IO_API Result<NGIN::Containers::Vector<NGIN::Byte>> ReadAllBytes(IFileSystem& fs, const Path& path) noexcept;
     /// @brief Reads an entire file into a UTF-8 string.
     NGIN_IO_API Result<NGIN::Text::String> ReadAllText(IFileSystem& fs, const Path& path) noexcept;
@@ -26,7 +28,9 @@ namespace NGIN::IO
     /// @brief Writes text to a sibling temporary file and atomically replaces the destination.
     NGIN_IO_API ResultVoid WriteAllTextAtomic(
             IFileSystem& fs, const Path& path, std::string_view text, const AtomicWriteOptions& options = {}) noexcept;
-    /// @brief Appends UTF-8 text to a file, creating it when necessary.
+    /// @brief Appends all text, creating the file if absent, and flushes it.
+    /// A failed operation may have written a prefix. Concurrent writers can
+    /// interleave when a short write requires multiple calls.
     NGIN_IO_API ResultVoid AppendAllText(IFileSystem& fs, const Path& path, std::string_view text) noexcept;
     /// @brief Ensures that a directory and its missing ancestors exist.
     NGIN_IO_API ResultVoid EnsureDirectory(IFileSystem& fs, const Path& path) noexcept;

@@ -1,9 +1,12 @@
 # Platform support and known limitations
 
 NGIN.Base targets Windows, Linux, and macOS with C++23 compilers. The supported
-CI compiler set is MSVC, GCC, Clang, and AppleClang. Native ARM64 Linux CI
-validates the NEON-capable SIMD path; x64 CI separately builds SSE2 and AVX2
-configurations.
+[workflow](../.github/workflows/correctness.yml) defines MSVC, GCC, Clang
+and AppleClang jobs. Runtime scan kernels are compiled separately. Execution
+coverage depends on the CPU and OS state of the runner. Check the dispatch
+and native-kernel test output before claiming AVX-512 or NEON coverage.
+Linux x64 and ARM64 default to the assembly fiber backend. Darwin uses
+ucontext and Windows uses Windows fibers.
 
 ## Files and processes
 
@@ -65,6 +68,6 @@ configurations.
   preferred targets.
 - Component-specific import/export macros define the Windows DLL ABI; automatic
   symbol export is not used.
-- Static-only and shared-only builds are verified on Windows, and a combined
-  static/shared build is verified on Linux. The hosted workflow covers the
-  shared install and consumer matrix on Linux and Windows.
+- The install matrix requests static and shared linkage on Windows and Linux,
+  plus combined linkage on Linux. [Release evidence](ReleaseReadiness.md)
+  distinguishes verified runs from configured jobs.

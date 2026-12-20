@@ -203,7 +203,7 @@ namespace NGIN::Crypto::Backend::detail
             EVP_PKEY_CTX_free(context);
             return publicKeySize == publicKey.size() && privateKeySize == privateKey.size()
                            ? CryptoExpected<void> {}
-                           : InternalError();
+                           : std::unexpected(InternalError());
         }
 
         using BnPtr         = std::unique_ptr<BIGNUM, decltype(&BN_free)>;
@@ -531,7 +531,7 @@ namespace NGIN::Crypto::Backend::detail
 
         return RAND_bytes(reinterpret_cast<unsigned char*>(output.data()), static_cast<int>(output.size())) == 1
                        ? CryptoExpected<void> {}
-                       : CryptoError {CryptoErrorCode::EntropyUnavailable};
+                       : std::unexpected(CryptoError {CryptoErrorCode::EntropyUnavailable});
     }
 
     CryptoExpected<void> HashOpenSsl(
@@ -571,7 +571,7 @@ namespace NGIN::Crypto::Backend::detail
         }
 
         EVP_MD_CTX_free(context);
-        return static_cast<NGIN::UIntSize>(produced) == output.size() ? CryptoExpected<void> {} : InternalError();
+        return static_cast<NGIN::UIntSize>(produced) == output.size() ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> MacOpenSsl(
@@ -609,7 +609,7 @@ namespace NGIN::Crypto::Backend::detail
             return std::unexpected(InternalError());
         }
 
-        return static_cast<NGIN::UIntSize>(produced) == output.size() ? CryptoExpected<void> {} : InternalError();
+        return static_cast<NGIN::UIntSize>(produced) == output.size() ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> HkdfOpenSsl(
@@ -678,7 +678,7 @@ namespace NGIN::Crypto::Backend::detail
         }
 
         EVP_PKEY_CTX_free(context);
-        return outputSize == output.size() ? CryptoExpected<void> {} : InternalError();
+        return outputSize == output.size() ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> Pbkdf2OpenSsl(
@@ -719,7 +719,7 @@ namespace NGIN::Crypto::Backend::detail
                 static_cast<int>(output.size()),
                 reinterpret_cast<unsigned char*>(output.data()));
 
-        return result == 1 ? CryptoExpected<void> {} : InternalError();
+        return result == 1 ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
 #if defined(OPENSSL_IS_BORINGSSL)
@@ -773,7 +773,7 @@ namespace NGIN::Crypto::Backend::detail
                 associatedData.size());
         EVP_AEAD_CTX_cleanup(&context);
 
-        return result == 1 && tagLength == tag.size() ? CryptoExpected<void> {} : InternalError();
+        return result == 1 && tagLength == tag.size() ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> AeadOpenBoringSsl(
@@ -1017,7 +1017,7 @@ namespace NGIN::Crypto::Backend::detail
         total += produced;
 
         EVP_CIPHER_CTX_free(context);
-        return static_cast<NGIN::UIntSize>(total) == plaintext.size() ? CryptoExpected<void> {} : InternalError();
+        return static_cast<NGIN::UIntSize>(total) == plaintext.size() ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> GenerateEd25519KeyPairOpenSsl(
@@ -1095,7 +1095,7 @@ namespace NGIN::Crypto::Backend::detail
 
         EVP_MD_CTX_free(context);
         EVP_PKEY_free(key);
-        return signatureSize == signature.size() ? CryptoExpected<void> {} : InternalError();
+        return signatureSize == signature.size() ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> VerifySignatureOpenSsl(
@@ -1471,6 +1471,6 @@ namespace NGIN::Crypto::Backend::detail
         EVP_PKEY_CTX_free(context);
         EVP_PKEY_free(peerPkey);
         EVP_PKEY_free(privatePkey);
-        return outputSize == output.size() ? CryptoExpected<void> {} : InternalError();
+        return outputSize == output.size() ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 }// namespace NGIN::Crypto::Backend::detail

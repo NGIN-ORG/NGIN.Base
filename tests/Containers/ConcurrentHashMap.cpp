@@ -162,3 +162,165 @@ TEST_CASE("ConcurrentHashMap supports string keys and values", "[Containers][Con
     CHECK(map.InsertOrAssign("beta", "three"));
     CHECK(map.Get("beta") == "three");
 }
+
+#include "../Support/FailureInjection.hpp"
+
+namespace
+{
+    using PolicyKind = NGIN::Containers::ReclamationPolicy;
+    using Allocator  = NGIN::Tests::FailureAllocator<>;
+
+    struct Collision
+    {
+        std::size_t operator()(int) const { return 0; }
+    };
+
+    template<std::size_t Shards>
+    void CheckConstruction()
+    {
+        using Map = NGIN::Containers::ConcurrentHashMap<int, int, Collision, std::equal_to<int>, Allocator, PolicyKind::LocalEpoch, Shards>;
+        for (std::size_t index = 0; index < Shards * 2; ++index)
+        {
+            Allocator allocator;
+            auto&     state                          = *allocator.GetState();
+            state.successfulAllocationsBeforeFailure = index;
+            CHECK_THROWS_AS(Map(1, {}, {}, allocator), std::bad_alloc);
+            CHECK(state.allocations == state.deallocations);
+            state.successfulAllocationsBeforeFailure = SIZE_MAX;
+            {
+                Map map(1, {}, {}, allocator);
+                CHECK(map.Insert(1, 10));
+            }
+            CHECK(state.allocations == state.deallocations);
+        }
+    }
+
+    template<PolicyKind Policy, class Operation>
+    void CheckMutation(Operation mutate)
+    {
+        using Map = NGIN::Containers::ConcurrentHashMap<int, int, Collision, std::equal_to<int>, Allocator, Policy, 1>;
+        for (std::size_t index = 0; index < 32; ++index)
+        {
+            Allocator allocator;
+            auto&     state     = *allocator.GetState();
+            bool      succeeded = false;
+            {
+                Map map(1, {}, {}, allocator);
+                for (int i = 0; i < 6; ++i)
+                    REQUIRE(map.Insert(i, i + 10));
+                map.Quiesce();
+                state.successfulAllocationsBeforeFailure = state.allocationAttempts + index;
+                try
+                {
+                    mutate(map);
+                    succeeded = true;
+                } catch (const std::bad_alloc&)
+                {
+                    state.successfulAllocationsBeforeFailure = SIZE_MAX;
+                    CHECK_FALSE(map.Empty());
+                    CHECK(map.Size() == 6);
+                    int seen = 0;
+                    map.ForEach([&](int k, int v) {
+                        ++seen;
+                        CHECK(v == k + 10);
+                    });
+                    CHECK(seen == 6);
+                    for (int i = 0; i < 6; ++i)
+                        CHECK(map.Get(i) == i + 10);
+                    CHECK_FALSE(map.Contains(6));
+                    CHECK(map.Remove(1));
+                    CHECK(map.Insert(1, 11));
+                }
+                map.Quiesce();
+                CHECK(map.PendingRetired() == 0);
+            }
+            REQUIRE(state.allocations == state.deallocations);
+            if (succeeded)
+            {
+                CHECK(index > 0);
+                return;
+            }
+        }
+        FAIL("allocation sweep never reached a successful mutation");
+    }
+
+    template<PolicyKind Policy>
+    void CheckPublication()
+    {
+        CheckMutation<Policy>([](auto& map) { map.Remove(2); });
+        CheckMutation<Policy>([](auto& map) { map.Insert(6, 16); });
+        CheckMutation<Policy>([](auto& map) { map.InsertOrAssign(1, 9); });
+        CheckMutation<Policy>([](auto& map) { map.Upsert(2, 20, [](int& old, int value) { old += value; }); });
+        CheckMutation<Policy>([](auto& map) { map.Reserve(128); });
+        CheckMutation<Policy>([](auto& map) { map.Clear(); });
+    }
+}// namespace
+
+TEST_CASE("ConcurrentHashMap rolls back every failed shard allocation")
+{
+    CheckConstruction<1>();
+    CheckConstruction<4>();
+    using Map = NGIN::Containers::ConcurrentHashMap<int, int, Collision, std::equal_to<int>, Allocator, PolicyKind::LocalEpoch, 1>;
+    CHECK_THROWS_AS(Map(SIZE_MAX), std::length_error);
+}
+
+TEST_CASE("ConcurrentHashMap prepares retirement before publishing a mutation")
+{
+    CheckPublication<PolicyKind::ManualQuiesce>();
+    CheckPublication<PolicyKind::LocalEpoch>();
+    CheckPublication<PolicyKind::HazardPointers>();
+}
+
+TEST_CASE("ConcurrentHashMap propagates callback exceptions and releases guards")
+{
+    NGIN::Tests::FailureCountdown                                                  hashing, equality;
+    auto                                                                           hash  = [&](int) { hashing.Hit(); return 0U; };
+    auto                                                                           equal = [&](int a, int b) { equality.Hit(); return a == b; };
+    NGIN::Containers::ConcurrentHashMap<int, int, decltype(hash), decltype(equal)> map(8, hash, equal);
+    REQUIRE(map.Insert(1, 11));
+    for (auto* controller: {&hashing, &equality})
+    {
+        controller->Arm(0);
+        CHECK_THROWS_AS(map.Contains(1), std::runtime_error);
+        CHECK_THROWS_AS(map.Get(1), std::runtime_error);
+        CHECK_THROWS_AS(map.Remove(1), std::runtime_error);
+        controller->Disable();
+    }
+    CHECK_THROWS_AS(map.Upsert(1, 10, [](int& v, int) { ++v; throw std::runtime_error("update"); }), std::runtime_error);
+    CHECK(map.Get(1) == 11);
+    CHECK(map.ActiveReaders() == 0);
+    CHECK(map.Remove(1));
+}
+
+TEST_CASE("ConcurrentHashMap releases partially copied collision chains")
+{
+    using Tracked = NGIN::Tests::ThrowingValue;
+    auto hash     = [](const Tracked&) { return 0U; };
+    using Map     = NGIN::Containers::ConcurrentHashMap<Tracked, Tracked, decltype(hash)>;
+    NGIN::Tests::LifetimeStatistics lifetime;
+    NGIN::Tests::FailureCountdown   keys, values;
+    {
+        Map     map(64, hash);
+        Tracked a(1, keys, lifetime), b(2, keys, lifetime);
+        Tracked first(10, values, lifetime), second(20, values, lifetime);
+        REQUIRE(map.Insert(a, first));
+        REQUIRE(map.Insert(b, second));
+        map.Quiesce();
+        const auto live = lifetime.live;
+        for (auto* controller: {&keys, &values})
+        {
+            for (std::size_t fail: {0U, 1U})
+            {
+                controller->Arm(fail);
+                CHECK_THROWS_AS(map.InsertOrAssign(a, second), std::runtime_error);
+                controller->Disable();
+                CHECK(map.Size() == 2);
+                CHECK(map.Get(a).Value() == 10);
+                CHECK(map.Get(b).Value() == 20);
+                CHECK(lifetime.live == live);
+            }
+        }
+        CHECK(map.Remove(a));
+    }
+    CHECK(lifetime.live == 0);
+}

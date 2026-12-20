@@ -83,9 +83,7 @@ namespace NGIN::IO::detail
         IOError error;
         error.code          = MapErrnoCode(code);
         error.systemCode    = code;
-        error.path          = path;
-        error.secondaryPath = secondary;
-        error.message       = message;
+        error.SetContext(message, path, secondary);
         return error;
     }
 
@@ -94,9 +92,7 @@ namespace NGIN::IO::detail
     {
         IOError error;
         error.code          = code;
-        error.path          = path;
-        error.secondaryPath = secondary;
-        error.message       = message;
+        error.SetContext(message, path, secondary);
         return error;
     }
 

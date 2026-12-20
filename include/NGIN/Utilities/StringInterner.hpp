@@ -38,6 +38,9 @@ namespace NGIN::Utilities
     /// @brief Fixed-lifetime string table that returns stable identifiers and views.
     /// @details Uses page-backed storage with geometric growth, an optional locking policy, and a caller-supplied
     /// allocator. Views remain valid until `Clear`, move assignment, or destruction.
+    /// Page exhaustion or an unrepresentable length/id returns INVALID_ID.
+    /// Metadata allocation and locking errors propagate. Move and destruction
+    /// require exclusive access. Allocators must deallocate without throwing.
     template<class Allocator = NGIN::Memory::SystemAllocator, class ThreadPolicy = detail::NullMutex>
         requires NGIN::Memory::AllocatorConcept<Allocator> && detail::MutexConcept<ThreadPolicy> &&
                  std::default_initializable<Allocator> && std::default_initializable<ThreadPolicy>
@@ -65,7 +68,7 @@ namespace NGIN::Utilities
         static constexpr UInt32 DEFAULT_PAGE_GROWTH = MIN_PAGE_CAPACITY;
 
         /// @brief Constructs an empty interner with default-constructed policies.
-        constexpr StringInterner() noexcept(std::is_nothrow_default_constructible_v<Allocator>)
+        constexpr StringInterner()
             : m_allocator(),
               m_mutex(),
               m_pages(0, m_allocator),
@@ -74,7 +77,7 @@ namespace NGIN::Utilities
         }
 
         /// @brief Constructs an empty interner with a specific allocator.
-        explicit StringInterner(Allocator allocator) noexcept(std::is_nothrow_move_constructible_v<Allocator>)
+        explicit StringInterner(Allocator allocator)
             : m_allocator(std::move(allocator)),
               m_mutex(),
               m_pages(0, m_allocator),
@@ -83,8 +86,8 @@ namespace NGIN::Utilities
         }
 
         /// @brief Transfers interned storage and statistics from another interner.
-        StringInterner(StringInterner&& other) noexcept
-            : m_allocator(std::move(other.m_allocator)),
+        StringInterner(StringInterner&& other)
+            : m_allocator(other.m_allocator),
               m_mutex(),
               m_pages(0, m_allocator),
               m_entries(0, m_allocator)
@@ -93,19 +96,14 @@ namespace NGIN::Utilities
         }
 
         /// @brief Clears this interner and transfers storage and statistics from another interner.
-        StringInterner& operator=(StringInterner&& other) noexcept
+        StringInterner& operator=(StringInterner&& other)
         {
             if (this != &other)
             {
                 LockGuard guardThis(m_mutex);
-                ReleasePagesLocked();
-                m_pages            = Containers::Vector<Page, Allocator>(0, m_allocator);
-                m_entries          = Containers::Vector<Entry, Allocator>(0, m_allocator);
-                m_buckets          = Buckets {};
-                m_totalBytes       = 0;
-                m_nextPageCapacity = DEFAULT_PAGE_GROWTH;
+                ResetStorageLocked(other.m_allocator);
                 m_stats            = {};
-                m_allocator        = std::move(other.m_allocator);
+                m_allocator        = other.m_allocator;
                 MoveFrom(std::move(other));
             }
             return *this;
@@ -120,46 +118,46 @@ namespace NGIN::Utilities
         /// @brief Releases every page and invalidates outstanding views.
         ~StringInterner()
         {
-            Clear();
+            ReleasePagesLocked();
         }
 
         /// <summary>Return the number of unique strings stored.</summary>
-        [[nodiscard]] UIntSize Size() const noexcept
+        [[nodiscard]] UIntSize Size() const
         {
             LockGuard guard(m_mutex);
             return m_entries.Size();
         }
 
         /// <summary>Total bytes copied from caller strings (excludes bookkeeping).</summary>
-        [[nodiscard]] UInt64 TotalStoredBytes() const noexcept
+        [[nodiscard]] UInt64 TotalStoredBytes() const
         {
             LockGuard guard(m_mutex);
             return m_totalBytes;
         }
 
         /// <summary>True when no strings have been interned.</summary>
-        [[nodiscard]] bool Empty() const noexcept
+        [[nodiscard]] bool Empty() const
         {
             LockGuard guard(m_mutex);
             return m_entries.Size() == 0;
         }
 
         /// <summary>Allocator instance backing this interner.</summary>
-        [[nodiscard]] Allocator& GetAllocator() noexcept
+        [[nodiscard]] Allocator& GetAllocator()
         {
             LockGuard guard(m_mutex);
             return m_allocator;
         }
 
         /// <summary>Allocator instance backing this interner.</summary>
-        [[nodiscard]] const Allocator& GetAllocator() const noexcept
+        [[nodiscard]] const Allocator& GetAllocator() const
         {
             LockGuard guard(m_mutex);
             return m_allocator;
         }
 
         /// <summary>Snapshot current statistics counters.</summary>
-        [[nodiscard]] Statistics GetStatistics() const noexcept
+        [[nodiscard]] Statistics GetStatistics() const
         {
             LockGuard  guard(m_mutex);
             Statistics stats       = m_stats;
@@ -168,7 +166,7 @@ namespace NGIN::Utilities
         }
 
         /// <summary>Reset statistics counters to zero.</summary>
-        void ResetStatistics() noexcept
+        void ResetStatistics()
         {
             LockGuard guard(m_mutex);
             m_stats                  = {};
@@ -176,15 +174,10 @@ namespace NGIN::Utilities
         }
 
         /// <summary>Clear all stored strings and release owned memory.</summary>
-        void Clear() noexcept
+        void Clear()
         {
             LockGuard guard(m_mutex);
-            ReleasePagesLocked();
-            m_pages                  = Containers::Vector<Page, Allocator>(0, m_allocator);
-            m_entries                = Containers::Vector<Entry, Allocator>(0, m_allocator);
-            m_buckets                = Buckets {};
-            m_totalBytes             = 0;
-            m_nextPageCapacity       = DEFAULT_PAGE_GROWTH;
+            ResetStorageLocked(m_allocator);
             m_stats.totalBytesStored = 0;
         }
 
@@ -196,10 +189,12 @@ namespace NGIN::Utilities
         }
 
         /// <summary>Return the identifier for the string if present.</summary>
-        [[nodiscard]] bool TryGetId(std::string_view value, IdType& out) const noexcept
+        [[nodiscard]] bool TryGetId(std::string_view value, IdType& out) const
         {
             LockGuard guard(m_mutex);
             ++m_stats.lookups;
+            if (value.size() >= (std::numeric_limits<UInt32>::max)())
+                return false;
             const auto hash = Hashing::FNV1a64(value.data(), value.size());
             if (FindIdUnlocked(hash, value, out))
             {
@@ -220,7 +215,7 @@ namespace NGIN::Utilities
         }
 
         /// <summary>Retrieve a previously interned string view by id.</summary>
-        [[nodiscard]] std::string_view View(IdType id) const noexcept
+        [[nodiscard]] std::string_view View(IdType id) const
         {
             LockGuard guard(m_mutex);
             return ViewUnlocked(id);
@@ -278,6 +273,8 @@ namespace NGIN::Utilities
 
         [[nodiscard]] IdType InsertOrGetLocked(std::string_view value)
         {
+            if (value.size() >= (std::numeric_limits<UInt32>::max)())
+                return INVALID_ID;
             ++m_stats.lookups;
             const auto hash = Hashing::FNV1a64(value.data(), value.size());
             IdType     existing {};
@@ -287,6 +284,8 @@ namespace NGIN::Utilities
                 return existing;
             }
 
+            if (m_entries.Size() >= INVALID_ID)
+                return INVALID_ID;
             const auto   length     = static_cast<UInt32>(value.size());
             const UInt32 allocBytes = length + 1;
             void*        storage    = AllocateBytesLocked(allocBytes);
@@ -380,6 +379,8 @@ namespace NGIN::Utilities
 
         bool AllocatePageLocked(UInt32 minCapacity)
         {
+            if (m_pages.Size() >= INVALID_ID)
+                return false;
             UInt32 capacity = std::max(MIN_PAGE_CAPACITY, m_nextPageCapacity);
             while (capacity < minCapacity)
             {
@@ -410,8 +411,23 @@ namespace NGIN::Utilities
 
             ++m_stats.pageAllocations;
             m_stats.pageBytesAllocated += capacity;
-            m_nextPageCapacity = capacity * 2u;
+            m_nextPageCapacity = capacity > (std::numeric_limits<UInt32>::max)() / 2u ? capacity : capacity * 2u;
             return true;
+        }
+
+        void ResetStorageLocked(const Allocator& allocator)
+        {
+            // Prepare the replacement index before invalidating any stored views.
+            // MoveFrom swaps the empty vectors back into the source interner.
+            Buckets                              buckets;
+            Containers::Vector<Page, Allocator>  pages(0, allocator);
+            Containers::Vector<Entry, Allocator> entries(0, allocator);
+            ReleasePagesLocked();
+            m_pages            = std::move(pages);
+            m_entries          = std::move(entries);
+            m_buckets          = std::move(buckets);
+            m_totalBytes       = 0;
+            m_nextPageCapacity = DEFAULT_PAGE_GROWTH;
         }
 
         void ReleasePagesLocked() noexcept
@@ -431,19 +447,16 @@ namespace NGIN::Utilities
             }
         }
 
-        void MoveFrom(StringInterner&& other) noexcept
+        void MoveFrom(StringInterner&& other)
         {
-            m_pages                  = std::move(other.m_pages);
-            m_entries                = std::move(other.m_entries);
-            m_buckets                = std::move(other.m_buckets);
+            std::swap(m_pages, other.m_pages);
+            std::swap(m_entries, other.m_entries);
+            std::swap(m_buckets, other.m_buckets);
             m_totalBytes             = other.m_totalBytes;
             m_nextPageCapacity       = other.m_nextPageCapacity;
             m_stats                  = other.m_stats;
             m_stats.totalBytesStored = m_totalBytes;
 
-            other.m_pages            = Containers::Vector<Page, Allocator>();
-            other.m_entries          = Containers::Vector<Entry, Allocator>();
-            other.m_buckets          = Buckets {};
             other.m_totalBytes       = 0;
             other.m_nextPageCapacity = DEFAULT_PAGE_GROWTH;
             other.m_stats            = {};

@@ -15,12 +15,6 @@
 #include <stdexcept>
 #include <vector>
 
-#if defined(_WIN32)
-#include <winsock2.h>
-#else
-#include <arpa/inet.h>
-#include <sys/socket.h>
-#endif
 
 namespace
 {
@@ -65,16 +59,9 @@ namespace
             Require(receiver.Open(Net::AddressFamily::V4, {.reuseAddress = false}).has_value(), "UDP receiver open failed");
             Require(receiver.Bind({Net::IpAddress::LoopbackV4(), 0}).has_value(), "UDP bind failed");
             Require(sender.Open(Net::AddressFamily::V4).has_value(), "UDP sender open failed");
-            sockaddr_in address {};
-#if defined(_WIN32)
-            int          size   = sizeof(address);
-            const SOCKET handle = static_cast<SOCKET>(receiver.Handle().Native());
-#else
-            socklen_t size   = sizeof(address);
-            const int handle = static_cast<int>(receiver.Handle().Native());
-#endif
-            Require(::getsockname(handle, reinterpret_cast<sockaddr*>(&address), &size) == 0, "UDP endpoint lookup failed");
-            endpoint = {Net::IpAddress::LoopbackV4(), ntohs(address.sin_port)};
+            const auto local = receiver.Handle().LocalEndpoint();
+            Require(local.has_value(), "UDP endpoint lookup failed");
+            endpoint = local.value();
         }
     };
     struct Results final

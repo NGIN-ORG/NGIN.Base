@@ -32,18 +32,56 @@ application framework.
 
 ## Small async example
 
-```cpp
-#include <NGIN/Async/Task.hpp>
-#include <NGIN/Execution/CooperativeScheduler.hpp>
+[This example](examples/AsyncOwnership/main.cpp) runs the blocking bridge on
+the caller while worker threads drive the executor. Await a child to consume
+its result and join its scope to retire it. Transfer background work to a
+supervisor and check its join report before destroying the owner.
 
-NGIN::Async::Task<int> Compute(NGIN::Async::TaskContext& context) {
-    co_await context.YieldNow();
-    co_return 7;
+```cpp
+#include <NGIN/Async/TaskSupervisor.hpp>
+#include <NGIN/Execution/ThreadPoolScheduler.hpp>
+
+using namespace NGIN::Async;
+
+Task<int> Compute(TaskContext& context)
+{
+    TaskScope<> scope(context.GetEnvironment(), 1);
+    auto child = scope.Spawn([](TaskContext& ctx) -> Task<int> {
+        co_await ctx.YieldNow();
+        co_return 7;
+    });
+    if (!child)
+    {
+        (void) co_await scope.Join();
+        co_return -1;
+    }
+    auto result = co_await child.value();
+    (void) co_await scope.Join();
+    co_return result;
+}
+
+Task<bool> Finish(TaskSupervisor<>& supervisor)
+{
+    auto report = co_await supervisor.Join();
+    co_return report.Succeeded();
+}
+
+int main()
+{
+    NGIN::Execution::ThreadPoolScheduler workers {2};
+    TaskContext context(workers);
+    auto value = SyncWait(context, Compute(context));
+    if (!value || *value != 7)
+        return 1;
+
+    TaskSupervisor<> supervisor(context.GetEnvironment(), 1);
+    auto admitted = supervisor.Transfer([](TaskContext&) -> Task<void> { co_return; });
+    auto joined = SyncWait(context, Finish(supervisor));
+    return admitted && joined && *joined ? 0 : 1;
 }
 ```
 
-Tasks are cold until they are spawned, detached, or synchronously awaited. See
-the async guide for completion, error, and cancellation handling.
+See the [async guide](docs/Async.md) for admission, cancellation and faults.
 
 ## CMake targets
 

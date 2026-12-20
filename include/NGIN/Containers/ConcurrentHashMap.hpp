@@ -1,5 +1,5 @@
 /// @file ConcurrentHashMap.hpp
-/// @brief Sharded concurrent hash map scaffold with policy-pluggable reclamation.
+/// @brief Sharded concurrent hash map with policy-pluggable reclamation.
 #pragma once
 
 #include <NGIN/Defines.hpp>
@@ -36,7 +36,12 @@ namespace NGIN::Containers
 namespace NGIN::Containers
 {
 
-    /// @brief Sharded concurrent hash map with policy-specific lock-free reader reclamation.
+    /// @brief Sharded concurrent hash map with policy-specific reader reclamation.
+    /// @details Readers do not take the writer lock. Automatic policies synchronize
+    /// registration with a per-shard spin lock. Hash/equality exceptions propagate.
+    /// Failed single-key changes preserve mappings but may increase capacity.
+    /// Clear and Reserve commit one shard at a time. The allocator must support
+    /// simultaneous use by writers on different shards.
     template<class Key,
              class Value,
              class Hash                          = std::hash<Key>,
@@ -76,12 +81,19 @@ namespace NGIN::Containers
             const size_type perShardCapacity = detail::CeilDivide(std::max<size_type>(initialCapacity, ShardCount), ShardCount);
             const size_type bucketCount      = BucketCountForElements(perShardCapacity);
 
-            for (auto& shard: m_shards)
+            try
             {
-                Table* table = AllocateEmptyTable(bucketCount);
-                shard.table.store(table, std::memory_order_release);
-                shard.bucketCount.store(bucketCount, std::memory_order_release);
-                shard.size = 0;
+                for (auto& shard: m_shards)
+                {
+                    shard.table.store(AllocateEmptyTable(bucketCount), std::memory_order_relaxed);
+                    shard.bucketCount.store(bucketCount, std::memory_order_relaxed);
+                }
+            } catch (...)
+            {
+                // A failed constructor never enters the map destructor.
+                for (auto& shard: m_shards)
+                    DestroyTable(shard.table.load(std::memory_order_relaxed));
+                throw;
             }
         }
 
@@ -210,8 +222,7 @@ namespace NGIN::Containers
             }
 
             Node* newHead = CloneChainWithoutKey(oldHead, key, hash);
-            table->buckets[bucketIndex].store(newHead, std::memory_order_release);
-            RetireChain(shard, oldHead);
+            Publish(shard, table->buckets[bucketIndex], oldHead, newHead);
 
             --shard.size;
             m_size.fetch_sub(1, std::memory_order_acq_rel);
@@ -219,7 +230,7 @@ namespace NGIN::Containers
             return true;
         }
 
-        [[nodiscard]] bool Contains(const Key& key) const noexcept
+        [[nodiscard]] bool Contains(const Key& key) const
         {
             const std::size_t  hash  = ComputeHash(key);
             const Shard&       shard = ShardForHash(hash);
@@ -277,7 +288,7 @@ namespace NGIN::Containers
                 }
 
                 Table* replacement = AllocateEmptyTable(current->bucketCount);
-                shard.table.store(replacement, std::memory_order_release);
+                Publish(shard, shard.table, current, replacement);
                 shard.bucketCount.store(replacement->bucketCount, std::memory_order_release);
 
                 if (shard.size != 0)
@@ -286,7 +297,6 @@ namespace NGIN::Containers
                     shard.size = 0;
                 }
 
-                RetireTable(shard, current);
                 shard.reclaimer.Poll();
             }
         }
@@ -450,13 +460,13 @@ namespace NGIN::Containers
             return hash & (bucketCount - 1);
         }
 
-        [[nodiscard]] static auto BucketCountForElements(const size_type desiredElements) noexcept -> size_type
+        [[nodiscard]] static auto BucketCountForElements(size_type desiredElements) -> size_type
         {
-            const size_type adjusted = std::max<size_type>(
-                    kMinBucketsPerShard,
-                    desiredElements == 0 ? kMinBucketsPerShard
-                                         : detail::CeilDivide(desiredElements * 4 + 2, 3));
-            return std::bit_ceil(adjusted);
+            constexpr auto maxBuckets = std::bit_floor((std::numeric_limits<size_type>::max)() / sizeof(typename Table::Bucket));
+            if (desiredElements > maxBuckets / 4 * 3)
+                throw std::length_error("ConcurrentHashMap capacity exceeds addressable storage");
+            const auto required = desiredElements + detail::CeilDivide(desiredElements, 3);
+            return std::bit_ceil(std::max(kMinBucketsPerShard, required));
         }
 
         [[nodiscard]] auto AllocateBytes(const size_type bytes, const size_type alignment) -> void*
@@ -582,26 +592,48 @@ namespace NGIN::Containers
             DestroyObject(table);
         }
 
-        static void DestroyChainThunk(void* context, void* object) noexcept
+        using RetiredRecord = detail::ConcurrentHashMapRetiredRecord;
+
+        template<class T>
+        void DestroyRetired(T* object) noexcept
         {
-            auto* self = static_cast<ConcurrentHashMap*>(context);
-            self->DestroyChain(static_cast<Node*>(object));
+            if constexpr (std::is_same_v<T, Table>)
+                DestroyTable(object);
+            else
+                DestroyChain(object);
         }
 
-        static void DestroyTableThunk(void* context, void* object) noexcept
+        // All writers hold the shard lock. After the pointer changes, neither
+        // retirement nor size accounting may allocate or call user code.
+        template<class T>
+        void Publish(Shard& shard, std::atomic<T*>& slot, T* previous, T* replacement)
         {
-            auto* self = static_cast<ConcurrentHashMap*>(context);
-            self->DestroyTable(static_cast<Table*>(object));
-        }
-
-        void RetireChain(Shard& shard, Node* chainHead)
-        {
-            shard.reclaimer.Retire(chainHead, this, &DestroyChainThunk);
-        }
-
-        void RetireTable(Shard& shard, Table* table)
-        {
-            shard.reclaimer.Retire(table, this, &DestroyTableThunk);
+            RetiredRecord* record = nullptr;
+            if (previous)
+            {
+                try
+                {
+                    record = AllocateObject<RetiredRecord>();
+                } catch (...)
+                {
+                    DestroyRetired(replacement);
+                    throw;
+                }
+                record->object  = previous;
+                record->context = this;
+                record->deleter = [](RetiredRecord* retired) noexcept {
+                    auto* owner = static_cast<ConcurrentHashMap*>(retired->context);
+                    owner->DestroyRetired(static_cast<T*>(retired->object));
+                    owner->DestroyObject(retired);
+                };
+            }
+            // Pair removal with the hazard reader's publish-and-recheck sequence.
+            constexpr auto order = Policy == ReclamationPolicy::HazardPointers
+                                           ? std::memory_order_seq_cst
+                                           : std::memory_order_release;
+            slot.store(replacement, order);
+            if (record)
+                shard.reclaimer.Retire(record);
         }
 
         [[nodiscard]] auto CloneChain(const Node* head) -> Node*
@@ -754,9 +786,8 @@ namespace NGIN::Containers
                 return;
             }
 
-            shard.table.store(resized, std::memory_order_release);
+            Publish(shard, shard.table, current, resized);
             shard.bucketCount.store(resized->bucketCount, std::memory_order_release);
-            RetireTable(shard, current);
         }
 
         template<class K, class V>
@@ -786,8 +817,7 @@ namespace NGIN::Containers
                 newHead = CloneChainReplacingValue(oldHead, key, hash, replaceFactory);
             }
 
-            table->buckets[bucketIndex].store(newHead, std::memory_order_release);
-            RetireChain(shard, oldHead);
+            Publish(shard, table->buckets[bucketIndex], oldHead, newHead);
 
             if (inserted)
             {
@@ -817,8 +847,6 @@ namespace NGIN::Containers
             if (inserted)
             {
                 newHead = CloneChainWithPrepended(oldHead, hash, std::forward<K>(key), std::forward<V>(value));
-                ++shard.size;
-                m_size.fetch_add(1, std::memory_order_acq_rel);
             }
             else
             {
@@ -830,8 +858,12 @@ namespace NGIN::Containers
                 newHead = CloneChainReplacingValue(oldHead, key, hash, replaceFactory);
             }
 
-            table->buckets[bucketIndex].store(newHead, std::memory_order_release);
-            RetireChain(shard, oldHead);
+            Publish(shard, table->buckets[bucketIndex], oldHead, newHead);
+            if (inserted)
+            {
+                ++shard.size;
+                m_size.fetch_add(1, std::memory_order_acq_rel);
+            }
             shard.reclaimer.Poll();
             return inserted;
         }

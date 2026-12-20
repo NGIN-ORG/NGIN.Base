@@ -29,7 +29,8 @@ namespace NGIN::IO
         /// @brief Returns the mount's routing policy.
         [[nodiscard]] virtual const MountPoint& GetMountPoint() const noexcept = 0;
         /// @brief Returns whether this mount can resolve a virtual path.
-        [[nodiscard]] virtual bool CanResolve(const Path& virtualPath) const noexcept = 0;
+        /// Allocation or user-policy exceptions stop routing and become a system error.
+        [[nodiscard]] virtual bool CanResolve(const Path& virtualPath) const = 0;
         /// @brief Translates a virtual path to the backend's path space.
         virtual Result<Path> Translate(const Path& virtualPath) noexcept = 0;
         /// @brief Translates a backend path into this mount's virtual path space.
@@ -52,7 +53,7 @@ namespace NGIN::IO
         /// @copydoc IVirtualMount::GetMountPoint
         [[nodiscard]] const MountPoint& GetMountPoint() const noexcept override;
         /// @copydoc IVirtualMount::CanResolve
-        [[nodiscard]] bool CanResolve(const Path& virtualPath) const noexcept override;
+        [[nodiscard]] bool CanResolve(const Path& virtualPath) const override;
         /// @copydoc IVirtualMount::Translate
         Result<Path> Translate(const Path& virtualPath) noexcept override;
         /// @copydoc IVirtualMount::Virtualize

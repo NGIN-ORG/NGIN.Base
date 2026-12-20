@@ -397,3 +397,17 @@ Core types:
 
 The public headers and tests are the source of truth for behavior not covered
 by this guide.
+
+## Whole-file failure behavior
+
+`ReadAllBytes` treats the reported size as a reservation hint and reads until
+EOF. Growth and truncation can change the returned length. Synchronous
+whole-file helpers report storage exhaustion as `SystemError` with `ENOMEM`
+and unrepresentable sizes as `SystemError` with `EOVERFLOW`. Check the numeric
+codes even if diagnostic paths or messages are empty. A mount selection
+exception stops routing. No other mount is tried.
+
+`AppendAllText` creates a missing file and retries short writes until every
+byte is accepted, then flushes. A failed operation may leave a written prefix.
+Concurrent writers can interleave between retries. Use application-level
+synchronization when a record must remain contiguous.

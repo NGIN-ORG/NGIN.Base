@@ -56,7 +56,7 @@ namespace NGIN::Crypto::Backend::detail
 
         [[nodiscard]] CryptoExpected<void> EnsureSodiumInitialized() noexcept
         {
-            return sodium_init() >= 0 ? CryptoExpected<void> {} : InternalError();
+            return sodium_init() >= 0 ? CryptoExpected<void> {} : std::unexpected(InternalError());
         }
 
         [[nodiscard]] const unsigned char* DataOrNull(ConstByteSpan bytes) noexcept
@@ -253,7 +253,7 @@ namespace NGIN::Crypto::Backend::detail
                 memoryBytes,
                 crypto_pwhash_ALG_ARGON2ID13);
 
-        return result == 0 ? CryptoExpected<void> {} : InvalidArgument();
+        return result == 0 ? CryptoExpected<void> {} : std::unexpected(InvalidArgument());
     }
 
     CryptoExpected<std::string> HashPasswordLibsodium(
@@ -319,7 +319,7 @@ namespace NGIN::Crypto::Backend::detail
                 reinterpret_cast<const char*>(DataOrNull(passwordBytes)),
                 static_cast<unsigned long long>(passwordBytes.size()));
 
-        return result == 0 ? CryptoExpected<void> {} : AuthenticationFailed();
+        return result == 0 ? CryptoExpected<void> {} : std::unexpected(AuthenticationFailed());
     }
 
     CryptoExpected<bool> PasswordHashNeedsRehashLibsodium(
@@ -401,7 +401,7 @@ namespace NGIN::Crypto::Backend::detail
                 DataOrNull(nonce),
                 DataOrNull(key.Bytes()));
 
-        return result == 0 && producedTagSize == tag.size() ? CryptoExpected<void> {} : InternalError();
+        return result == 0 && producedTagSize == tag.size() ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> AeadOpenLibsodium(
@@ -474,7 +474,7 @@ namespace NGIN::Crypto::Backend::detail
                 static_cast<unsigned long long>(input.size()),
                 DataOrNull(key.Bytes()),
                 key.Size());
-        return result == 0 ? CryptoExpected<void> {} : InternalError();
+        return result == 0 ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> XChaCha20XorLibsodium(
@@ -502,7 +502,7 @@ namespace NGIN::Crypto::Backend::detail
                 static_cast<unsigned long long>(input.size()),
                 DataOrNull(nonce),
                 DataOrNull(key.Bytes()));
-        return result == 0 ? CryptoExpected<void> {} : InternalError();
+        return result == 0 ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> GenerateEd25519KeyPairLibsodium(
@@ -525,7 +525,7 @@ namespace NGIN::Crypto::Backend::detail
         const auto                                            result = crypto_sign_seed_keypair(DataOrNull(publicKey), secretKey.data(), DataOrNull(privateKey));
         NGIN::Crypto::Memory::SecureZero(ByteSpan {reinterpret_cast<NGIN::Byte*>(secretKey.data()), secretKey.size()});
 
-        return result == 0 ? CryptoExpected<void> {} : InternalError();
+        return result == 0 ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> SignLibsodium(
@@ -565,7 +565,7 @@ namespace NGIN::Crypto::Backend::detail
                 secretKey.data());
         NGIN::Crypto::Memory::SecureZero(ByteSpan {reinterpret_cast<NGIN::Byte*>(secretKey.data()), secretKey.size()});
 
-        return result == 0 && produced == signature.size() ? CryptoExpected<void> {} : InternalError();
+        return result == 0 && produced == signature.size() ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> VerifySignatureLibsodium(
@@ -597,7 +597,7 @@ namespace NGIN::Crypto::Backend::detail
                 DataOrNull(message),
                 static_cast<unsigned long long>(message.size()),
                 DataOrNull(publicKey));
-        return result == 0 ? CryptoExpected<void> {} : AuthenticationFailed();
+        return result == 0 ? CryptoExpected<void> {} : std::unexpected(AuthenticationFailed());
     }
 
     CryptoExpected<void> GenerateX25519KeyPairLibsodium(
@@ -616,7 +616,7 @@ namespace NGIN::Crypto::Backend::detail
 
         randombytes_buf(DataOrNull(privateKey), privateKey.size());
         return crypto_scalarmult_base(DataOrNull(publicKey), DataOrNull(privateKey)) == 0 ? CryptoExpected<void> {}
-                                                                                          : InternalError();
+                                                                                          : std::unexpected(InternalError());
     }
 
     CryptoExpected<void> DeriveX25519SharedSecretLibsodium(
@@ -640,6 +640,6 @@ namespace NGIN::Crypto::Backend::detail
 
         return crypto_scalarmult(DataOrNull(output), DataOrNull(privateKey.Bytes()), DataOrNull(peerPublicKey)) == 0
                        ? CryptoExpected<void> {}
-                       : InvalidKey();
+                       : std::unexpected(InvalidKey());
     }
 }// namespace NGIN::Crypto::Backend::detail

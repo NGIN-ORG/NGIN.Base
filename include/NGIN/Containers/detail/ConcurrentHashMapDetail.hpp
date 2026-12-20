@@ -1,5 +1,5 @@
 /// @file ConcurrentHashMapDetail.hpp
-/// @brief Internal detail types for the concurrent hash map scaffold.
+/// @brief Internal detail types for the concurrent hash map.
 #pragma once
 
 #include <NGIN/Defines.hpp>
@@ -19,7 +19,7 @@ namespace NGIN::Containers::detail
     {
         void* object {nullptr};
         void* context {nullptr};
-        void (*deleter)(void*, void*) noexcept {nullptr};
+        void (*deleter)(ConcurrentHashMapRetiredRecord*) noexcept {nullptr};
         ConcurrentHashMapRetiredRecord* next {nullptr};
         std::uint64_t                   retireEpoch {0};
     };
@@ -27,25 +27,11 @@ namespace NGIN::Containers::detail
     class ConcurrentHashMapRetireList
     {
     protected:
-        void Retire(
-                void* object,
-                void* context,
-                void (*deleter)(void*, void*) noexcept,
-                const std::uint64_t retireEpoch = 0)
+        void Retire(ConcurrentHashMapRetiredRecord* record, std::uint64_t epoch = 0) noexcept
         {
-            if (!object || !deleter)
-            {
-                return;
-            }
-
-            auto* record = new ConcurrentHashMapRetiredRecord {
-                    .object      = object,
-                    .context     = context,
-                    .deleter     = deleter,
-                    .next        = m_retiredHead,
-                    .retireEpoch = retireEpoch,
-            };
-            m_retiredHead = record;
+            record->retireEpoch = epoch;
+            record->next        = m_retiredHead;
+            m_retiredHead       = record;
             m_pending.fetch_add(1, std::memory_order_relaxed);
         }
 
@@ -61,8 +47,7 @@ namespace NGIN::Containers::detail
                 ConcurrentHashMapRetiredRecord* next = current->next;
                 if (predicate(*current))
                 {
-                    current->deleter(current->context, current->object);
-                    delete current;
+                    current->deleter(current);
                     m_pending.fetch_sub(1, std::memory_order_relaxed);
                     m_reclaimed.fetch_add(1, std::memory_order_relaxed);
                 }
@@ -162,10 +147,10 @@ namespace NGIN::Containers::detail
             return pointer.load(std::memory_order_acquire);
         }
 
-        void Retire(void* object, void* context, void (*deleter)(void*, void*) noexcept)
+        void Retire(ConcurrentHashMapRetiredRecord* record) noexcept
         {
             ConcurrentHashMapRetireList::Retire(
-                    object, context, deleter, m_epoch.load(std::memory_order_acquire));
+                    record, m_epoch.load(std::memory_order_acquire));
         }
 
         void Poll() noexcept
@@ -300,7 +285,7 @@ namespace NGIN::Containers::detail
                 {
                     candidate = pointer.load(std::memory_order_acquire);
                     hazard.store(candidate, std::memory_order_seq_cst);
-                } while (candidate != pointer.load(std::memory_order_acquire));
+                } while (candidate != pointer.load(std::memory_order_seq_cst));
                 return candidate;
             }
 
@@ -328,9 +313,9 @@ namespace NGIN::Containers::detail
             return guard.Protect(pointer);
         }
 
-        void Retire(void* object, void* context, void (*deleter)(void*, void*) noexcept)
+        void Retire(ConcurrentHashMapRetiredRecord* record) noexcept
         {
-            ConcurrentHashMapRetireList::Retire(object, context, deleter);
+            ConcurrentHashMapRetireList::Retire(record);
         }
 
         void Poll() noexcept
@@ -395,8 +380,8 @@ namespace NGIN::Containers::detail
             std::lock_guard<Sync::SpinLock> lock(m_recordsLock);
             for (const HazardRecord* record = m_records; record; record = record->next)
             {
-                if (record->table.load(std::memory_order_acquire) == object ||
-                    record->chain.load(std::memory_order_acquire) == object)
+                if (record->table.load(std::memory_order_seq_cst) == object ||
+                    record->chain.load(std::memory_order_seq_cst) == object)
                     return true;
             }
             return false;
@@ -492,9 +477,9 @@ namespace NGIN::Containers::detail
             return pointer.load(std::memory_order_acquire);
         }
 
-        void Retire(void* object, void* context, void (*deleter)(void*, void*) noexcept)
+        void Retire(ConcurrentHashMapRetiredRecord* record) noexcept
         {
-            ConcurrentHashMapRetireList::Retire(object, context, deleter);
+            ConcurrentHashMapRetireList::Retire(record);
         }
 
         void Poll() noexcept
@@ -571,6 +556,6 @@ namespace NGIN::Containers::detail
     [[nodiscard]] constexpr auto CeilDivide(const std::size_t numerator, const std::size_t denominator) noexcept
             -> std::size_t
     {
-        return denominator == 0 ? 0 : (numerator + denominator - 1) / denominator;
+        return denominator == 0 ? 0 : numerator / denominator + (numerator % denominator != 0);
     }
 }// namespace NGIN::Containers::detail

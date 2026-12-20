@@ -3,6 +3,10 @@ name: NGIN.Base correctness
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: 4
 
 jobs:
   native:
@@ -19,6 +23,10 @@ jobs:
             os: ubuntu-latest
             cc: clang
             cxx: clang++
+          - name: Linux ARM64 GCC
+            os: ubuntu-24.04-arm
+            cc: gcc
+            cxx: g++
           - name: Windows MSVC
             os: windows-latest
             cc: ""
@@ -36,12 +44,28 @@ jobs:
       - name: Initialize MSVC environment
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
-      - name: Configure
-        run: cmake --preset tests
-      - name: Build
-        run: cmake --build --preset tests-debug
+      - name: Record host and build
+        shell: bash
+        run: |
+          set -o pipefail
+          git rev-parse HEAD
+          cmake --version
+          uname -a
+          if command -v lscpu > /dev/null; then lscpu; fi
+          cmake --preset tests 2>&1 | tee configure.log
+          cmake --build --preset tests-debug 2>&1 | tee build.log
       - name: Test
         run: ctest --test-dir build/tests -C Debug --output-on-failure -LE Base.Package
+
+      - name: Preserve native failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.name }}
+          path: |
+            *.log
+            build/tests/CMakeFiles/CMakeConfigureLog.yaml
+            build/tests/Testing/Temporary/*.log
 
   sanitizers:
     name: ${{ matrix.name }}
@@ -65,14 +89,101 @@ jobs:
       - name: Test
         run: ctest --test-dir build/${{ matrix.preset }} -C RelWithDebInfo --output-on-failure -LE Base.Package
 
+      - name: Preserve sanitizer diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.preset }}-logs
+          path: build/${{ matrix.preset }}/Testing/Temporary/*.log
+
   installed-consumers:
-    name: Installed component consumers
-    runs-on: ubuntu-latest
+    name: Installed consumers on ${{ matrix.os }} (${{ matrix.linkage }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        linkage: [static, shared, combined]
+        exclude:
+          - os: windows-latest
+            linkage: combined
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake --preset tests
-      - name: Build test metadata
-        run: cmake --build build/tests --config Debug --target NGINBasePublicHeaderChecks
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Configure isolated install tests
+        run: >
+          cmake --preset tests
+          -DNGIN_BASE_BUILD_STATIC=${{ matrix.linkage != 'shared' && 'ON' || 'OFF' }}
+          -DNGIN_BASE_BUILD_SHARED=${{ matrix.linkage != 'static' && 'ON' || 'OFF' }}
       - name: Test component packages
-        run: ctest --test-dir build/tests -C Debug --output-on-failure -L Base.Package
+        run: ctest --test-dir build/tests -C Debug --output-on-failure --no-tests=error -L Base.Package
+
+  scan-fallbacks:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        highest: [scalar, sse2, avx2]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test dispatch with a limited set of compiled kernels
+        run: |
+          options=(-DNGIN_BASE_COMPILER_HAS_MAVX512_BASELINE=OFF)
+          if [[ "${{ matrix.highest }}" != avx2 ]]; then options+=(-DNGIN_BASE_COMPILER_HAS_MAVX2=OFF); fi
+          if [[ "${{ matrix.highest }}" == scalar ]]; then options+=(-DNGIN_BASE_COMPILER_HAS_MSSE2=OFF); fi
+          cmake --preset tests "${options[@]}"
+          cmake --build build/tests --config Debug --target SIMD_VecScalarTestsTests
+          ctest --test-dir build/tests -C Debug --output-on-failure --no-tests=error -R '^Base[.]SIMD[.]VecScalar[.]Runtime-dispatched'
+
+  parser-corpus:
+    runs-on: ubuntu-latest
+    env:
+      CC: clang
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --preset tests -DNGIN_BASE_BUILD_FUZZERS=ON
+      - name: Replay JSON and XML fixtures
+        run: |
+          cmake --build build/tests --config Debug --target \
+            Serialization_JsonDomFuzzer Serialization_JsonEventFuzzer Serialization_JsonIncrementalFuzzer \
+            Serialization_XmlSemanticFuzzer Serialization_XmlSyntaxFuzzer Serialization_XmlIncrementalFuzzer \
+            Serialization_EscapeEntityFuzzer
+          for executable in build/tests/tests/Debug/Serialization_*Fuzzer; do
+            "$executable" -runs=1 tests/Serialization/Corpus/{json,xml}/{valid,invalid}/*
+          done
+
+  providers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: openssl
+            package: libssl-dev
+            options: -DNGIN_BASE_CRYPTO_WITH_OPENSSL=ON -DNGIN_BASE_TLS_REQUIRE_PROVIDER=openssl
+          - provider: libsodium
+            package: libsodium-dev
+            options: -DNGIN_BASE_CRYPTO_WITH_LIBSODIUM=ON
+          - provider: boringssl
+            package: android-libboringssl-dev
+            options: -DNGIN_BASE_CRYPTO_WITH_BORINGSSL=ON -DBORINGSSL_INCLUDE_DIR=/usr/include/android -DBORINGSSL_CRYPTO_LIBRARY=/usr/lib/x86_64-linux-gnu/android/libcrypto.so
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install selected provider
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.package }}
+      - name: Configure provider
+        run: cmake --preset tests ${{ matrix.options }} -DNGIN_BASE_CRYPTO_REQUIRE_PROVIDER=${{ matrix.provider }}
+      - name: Build and verify provider
+        run: |
+          cmake --build --preset tests-debug
+          ctest --test-dir build/tests -C Debug --output-on-failure --no-tests=error -R '^Base\.Crypto\.'
+          if [[ "${{ matrix.provider }}" == openssl ]]; then
+            ctest --test-dir build/tests -C Debug --output-on-failure --no-tests=error -R '^Base\.Net\.TLS\.'
+          fi
+      - name: Verify provider configuration diagnostics
+        run: |
+          if cmake -S . -B build/missing -DNGIN_BASE_BUILD_TESTS=OFF -DNGIN_BASE_CRYPTO_REQUIRE_PROVIDER=openssl -DNGIN_BASE_CRYPTO_WITH_OPENSSL=OFF >missing.log 2>&1; then exit 1; fi
+          grep -F "Required crypto provider 'openssl' is not available" missing.log
+          if cmake -S . -B build/conflict -DNGIN_BASE_BUILD_TESTS=OFF -DNGIN_BASE_CRYPTO_WITH_OPENSSL=ON -DNGIN_BASE_CRYPTO_WITH_BORINGSSL=ON >conflict.log 2>&1; then exit 1; fi
+          grep -F 'both be enabled in one NGIN.Base build' conflict.log

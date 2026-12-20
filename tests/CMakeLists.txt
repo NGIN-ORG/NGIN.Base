@@ -160,6 +160,19 @@ else()
   )
 endif()
 
+# Exercise actual resource pressure and link-time fault injection in the
+# isolated Linux executable. Sanitizers reserve their own virtual address space.
+if(TARGET IO_WholeFileTests AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
+   NOT NGIN_BASE_BUILD_SHARED AND NOT NGIN_BASE_ENABLE_ASAN AND NOT NGIN_BASE_ENABLE_TSAN)
+  target_compile_definitions(IO_WholeFileTests PRIVATE NGIN_TEST_LINUX_FILE_LIMITS=1)
+  target_link_options(IO_WholeFileTests PRIVATE -Wl,--wrap=posix_memalign -Wl,--wrap=fsync)
+endif()
+
+add_executable(NGINBaseAsyncOwnership "${_base_root_dir}/examples/AsyncOwnership/main.cpp")
+target_link_libraries(NGINBaseAsyncOwnership PRIVATE ngin_base_test_config NGIN::Base::Execution)
+add_test(NAME Base.Async.Readme.Ownership COMMAND NGINBaseAsyncOwnership)
+set_tests_properties(Base.Async.Readme.Ownership PROPERTIES LABELS "Base.Async" TIMEOUT 20)
+
 # Compile the same loop tests against the portable poll/wakeup implementation
 # on Linux as well as the normal epoll implementation. This links only Execution.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -193,6 +206,8 @@ set(_ngin_base_package_matrix
   "Execution|Execution|FALSE|NGIN/Async/Task.hpp|NGIN/IO/Path.hpp"
   "IORuntime|IORuntime|FALSE|NGIN/IO/Runtime.hpp|NGIN/IO/LocalFileSystem.hpp"
   "IO|IO|FALSE|NGIN/IO/AsyncFileHandle.hpp|NGIN/Net.hpp"
+  "Serialization|Serialization|FALSE|NGIN/Serialization.hpp|NGIN/IO/Path.hpp"
+  "Crypto|Crypto|FALSE|NGIN/Crypto.hpp|NGIN/Net.hpp"
   "Net|Net|FALSE|NGIN/Net.hpp|NGIN/IO/LocalFileSystem.hpp"
   "NetTLS|NetTLS|TRUE|NGIN/NetTLS.hpp|NONE"
   "all|Complete|TRUE|NGIN/NGIN.hpp|NONE"
@@ -211,6 +226,9 @@ foreach(matrix_entry IN LISTS _ngin_base_package_matrix)
       "-DNGIN_BASE_MATRIX_ROOT=${_ngin_base_package_matrix_root}"
       "-DNGIN_BASE_TEST_GENERATOR=${CMAKE_GENERATOR}"
       "-DNGIN_BASE_TEST_CONFIG=$<CONFIG>"
+      "-DNGIN_BASE_TEST_STATIC=${NGIN_BASE_BUILD_STATIC}"
+      "-DNGIN_BASE_TEST_SHARED=${NGIN_BASE_BUILD_SHARED}"
+      "-DNGIN_BASE_TEST_COMPILER=${CMAKE_CXX_COMPILER}"
       "-DNGIN_BASE_PACKAGE_COMPONENTS=${package_components}"
       "-DNGIN_BASE_CONSUMER_COMPONENT=${consumer_component}"
       "-DNGIN_BASE_EXPECT_AGGREGATE=${expect_aggregate}"

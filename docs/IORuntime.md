@@ -6,9 +6,9 @@ timers, and queued continuations. Include `<NGIN/IO/Runtime.hpp>` and link
 `NGIN::Base::IO`; sockets require `NGIN::Base::Net`. Net does not link filesystem
 implementation, and IORuntime does not reference either service factory.
 
-The broader refactor is still in progress; see
-[implementation status](IORuntimeImplementation.md) for unfinished task cleanup,
-resource concurrency, and platform integration work.
+See [current runtime contracts](IORuntimeContracts.md) for resource
+concurrency and [the verification register](AsyncRuntime/Tasks.md)
+for outstanding performance and native platform evidence.
 
 ## Resources and execution
 
@@ -242,8 +242,9 @@ Keep those executors operational and join application tasks before releasing
 their contexts and resources. Started runtime tasks retain a reusable continuation
 reservation while awaiting external children. They can resume and join another
 already-started child during Stopping; this does not admit new I/O or cold tasks.
-TaskScope and RunTask make the application join explicit. Other combinator and
-generator cleanup paths are still under audit.
+TaskScope and RunTask make the application join explicit. `Race` requests stop
+and joins the losing competitors before returning. See the [async guide](Async.md)
+for generator shutdown.
 
 ## Host-loop integration
 

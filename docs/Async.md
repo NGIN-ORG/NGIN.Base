@@ -40,8 +40,12 @@ and submission handshake storage belong to one execution-state allocation per ru
 boundary. Allocation and reservation of this state are compiled into the Execution component. Sequential promises borrow that chain state; they retain only the per-frame outcome, continuation,
 context, and lifetime bookkeeping needed by suspension and backend leases. The current direct-chain work budget is 256 transfers (child entries plus returns);
 longer chains defer through the root slot. The cooperative scheduler alternates reserved deliveries with
-ordinary work/due timers when both are ready. Full runtime PollOnce accounting and the remaining I/O
-placement migration are still being completed in the AsyncRuntime redesign.
+ordinary work and due timers when both are ready. The runtime shares a work
+budget across callbacks and eligible inline continuations. A file worker can
+publish directly to the selected executor after its final buffer access.
+See [runtime contracts](IORuntimeContracts.md) for admission and shutdown,
+and the [runnable ownership example](../examples/AsyncOwnership/main.cpp)
+for child await, scoped join, supervisor transfer and the blocking bridge.
 
 `Task<T, E>::FromValue(value)`, `Task<void, E>::FromValue()`, and
 `Task<T, E>::FromCompletion(completion)` construct inline ready computations. They allocate no coroutine

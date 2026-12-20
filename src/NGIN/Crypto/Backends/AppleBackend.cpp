@@ -112,7 +112,7 @@ namespace NGIN::Crypto::Backend::detail
                 return CC_SHA256(inputData, static_cast<CC_LONG>(input.size()), reinterpret_cast<unsigned char*>(output.data())) !=
                                        nullptr
                                ? CryptoExpected<void> {}
-                               : InternalError();
+                               : std::unexpected(InternalError());
             case HashAlgorithm::Sha512:
                 if (output.size() != CC_SHA512_DIGEST_LENGTH)
                 {
@@ -121,7 +121,7 @@ namespace NGIN::Crypto::Backend::detail
                 return CC_SHA512(inputData, static_cast<CC_LONG>(input.size()), reinterpret_cast<unsigned char*>(output.data())) !=
                                        nullptr
                                ? CryptoExpected<void> {}
-                               : InternalError();
+                               : std::unexpected(InternalError());
             case HashAlgorithm::Sha3_256:
             case HashAlgorithm::Sha3_512:
             case HashAlgorithm::Blake3:
@@ -195,6 +195,6 @@ namespace NGIN::Crypto::Backend::detail
                 iterations,
                 reinterpret_cast<std::uint8_t*>(output.data()),
                 output.size());
-        return status == kCCSuccess ? CryptoExpected<void> {} : InternalError();
+        return status == kCCSuccess ? CryptoExpected<void> {} : std::unexpected(InternalError());
     }
 }// namespace NGIN::Crypto::Backend::detail

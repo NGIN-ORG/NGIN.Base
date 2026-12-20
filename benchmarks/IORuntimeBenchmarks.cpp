@@ -16,12 +16,6 @@
 #include <thread>
 #include <vector>
 
-#if defined(_WIN32)
-#include <winsock2.h>
-#else
-#include <arpa/inet.h>
-#include <sys/socket.h>
-#endif
 
 #if defined(__linux__)
 #include <sys/resource.h>
@@ -119,17 +113,10 @@ int main()
             !receiver.Bind({NGIN::Net::IpAddress::LoopbackV4(), 0}) ||
             !sender.Open(NGIN::Net::AddressFamily::V4))
             throw std::runtime_error("socket setup failed");
-        sockaddr_in address {};
-#if defined(_WIN32)
-        int          addressSize  = sizeof(address);
-        const SOCKET nativeSocket = static_cast<SOCKET>(receiver.Handle().Native());
-#else
-        socklen_t addressSize  = sizeof(address);
-        const int nativeSocket = static_cast<int>(receiver.Handle().Native());
-#endif
-        if (::getsockname(nativeSocket, reinterpret_cast<sockaddr*>(&address), &addressSize) != 0)
+        const auto local = receiver.Handle().LocalEndpoint();
+        if (!local)
             throw std::runtime_error("endpoint lookup failed");
-        const NGIN::Net::Endpoint endpoint {NGIN::Net::IpAddress::LoopbackV4(), ntohs(address.sin_port)};
+        const auto endpoint = local.value();
         RequireSuccess(NGIN::Async::SyncWait(ctx, Exchange(ctx, receiver, sender, endpoint)));
         std::cout << "network_cold_us=" << Microseconds(Clock::now() - coldStart) << '\n';
         samples.clear();

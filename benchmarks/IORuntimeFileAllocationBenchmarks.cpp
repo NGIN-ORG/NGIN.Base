@@ -1,4 +1,5 @@
 #include "AllocationInstrumentation.hpp"
+#include "../src/NGIN/IO/FileSystemDriver.hpp"
 
 #include <NGIN/Async/Task.hpp>
 #include <NGIN/Async/TaskSupervisor.hpp>
@@ -10,6 +11,8 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <future>
+#include <optional>
 #include <iostream>
 #include <memory>
 #include <memory_resource>
@@ -79,9 +82,21 @@ namespace
         std::array<std::unique_ptr<Async::TaskSupervisor<IO::IOError>>, producers> owners;
         std::array<std::array<Byte, 64>, capacity + 1>             buffers {};
         std::vector<Async::Operation<UIntSize, IO::IOError>>       operations;
+        std::optional<std::promise<void>> releaseWorker;
+
         explicit Pending(IO::Runtime& owner) : runtime(owner)
         {
             operations.reserve(capacity + 1);
+            // Fallback workers deliver straight to the selected executor.
+            // Park the one worker before the reads so that pumping producers
+            // cannot free admission slots while the overload check runs.
+            if (runtime.GetFileBackend() == IO::Runtime::FileBackend::WorkerFallback)
+            {
+                auto driver = IO::detail::AcquireFileSystemDriver(runtime);
+                auto gate = releaseWorker.emplace().get_future().share();
+                Require(driver->Execute(Execution::WorkItem([gate] { gate.wait(); })).has_value(),
+                        "failed to park fallback worker");
+            }
             for (std::size_t index = 0; index != producers; ++index)
             {
                 contexts[index] = std::make_unique<Async::TaskContext>(schedulers[index], cancellation.GetToken());
@@ -97,6 +112,11 @@ namespace
         void CancelAndJoin() noexcept
         {
             cancellation.Cancel();
+            if (releaseWorker)
+            {
+                releaseWorker->set_value();
+                releaseWorker.reset();
+            }
             while (std::any_of(owners.begin(), owners.end(), [](const auto& owner) { return owner && owner->Pending() != 0; }))
             {
                 runtime.PollOnce();
@@ -138,9 +158,8 @@ namespace
         std::size_t retainedGrowth = 0;
         {
             Pending pending(runtime);
-            // Drive only selected executors while filling the gate. With no loop
-            // delivery, the first read on each handle remains admitted even if
-            // the backend has already finished accessing its buffer.
+            // Native completions remain queued until the runtime is polled.
+            // The fallback worker stays parked until cancellation.
             for (std::size_t index = 0; index != capacity; ++index)
             {
                 const std::size_t producer = index % producers;

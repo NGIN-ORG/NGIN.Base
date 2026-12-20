@@ -39,10 +39,11 @@ internal locks before attempting inline dispatch. Explicit yields always defer.
 TaskContext timer completions use eligible inline delivery only after setup commits
 and completion is published; exhausted budgets use the reserved continuation.
 
-Published task completion now uses this path when eligible; its existing handler
-still ensures child-frame retirement before entering the parent body. File completion
-adapters also attempt inline delivery from their runtime retirement callback when
-the selected executor is current; otherwise they use the reserved delivery ticket.
+Eligible task completions retire the child frame before entering the parent
+body. File workers and native completion callbacks commit the outcome after
+final buffer access. They publish directly to the selected executor using
+its reserved delivery path. Runtime shutdown also waits for worker captures
+to retire. See [the file completion contract](IORuntimeContracts.md#cancellation-and-lifetime).
 Socket completion follows the same rule after lease and cancellation retirement,
 including admitted immediate completions. Resolver delivery is reserved before setup,
 and waits for both setup commit and outcome publication before inline/deferred delivery.

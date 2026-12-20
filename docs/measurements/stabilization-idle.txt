@@ -1,0 +1,13 @@
+IORuntimeBenchmarks, separate diagnostic run, no latency acceptance data
+Main thread sleep intervals (two network, then two file idle windows)
+1797726257.985178 clock_nanosleep(CLOCK_REALTIME, 0, {tv_sec=1, tv_nsec=0}, <address>) = 0 <1.003000>
+1797726258.989811 clock_nanosleep(CLOCK_REALTIME, 0, {tv_sec=1, tv_nsec=0}, <address>) = 0 <1.010594>
+1797726260.903459 clock_nanosleep(CLOCK_REALTIME, 0, {tv_sec=1, tv_nsec=0}, <address>) = 0 <1.004216>
+1797726262.688923 clock_nanosleep(CLOCK_REALTIME, 0, {tv_sec=1, tv_nsec=0}, <address>) = 0 <1.002033>
+1797726263.694425 +++ exited with 0 +++
+Network runtime runner
+1797726257.107384 epoll_wait(3, [], 64, 0) = 0 <0.000031>
+1797726257.107531 epoll_wait(3, [{events=EPOLLIN, data={u32=0, u64=0}}], 64, -1) = 1 <1.882689>
+1797726258.990408 epoll_wait(3, [{events=EPOLLIN, data={u32=0, u64=0}}], 64, -1) = 1 <1.011293>
+1797726260.002433 epoll_wait(3, [{events=EPOLLIN, data={u32=0, u64=0}}], 64, -1) = 1 <0.000168>
+1797726260.003076 +++ exited with 0 +++

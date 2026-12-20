@@ -1,3 +1,4 @@
+#include "../Support/FailureInjection.hpp"
 #include <catch2/catch_test_macros.hpp>
 
 #include <NGIN/Utilities/StringInterner.hpp>
@@ -187,4 +188,53 @@ TEST_CASE("StringInterner Intern returns stable views")
     auto stats = interner.GetStatistics();
     REQUIRE(stats.inserted == 1);
     REQUIRE(stats.lookupHits == stats.lookups - stats.inserted);
+}
+
+TEST_CASE("StringInterner survives allocation failures and movement")
+{
+    using Allocator = NGIN::Tests::FailureAllocator<>;
+    using Interner  = NGIN::Utilities::StringInterner<Allocator>;
+    for (std::size_t fail = 0; fail < 4; ++fail)
+    {
+        Allocator allocator;
+        auto&     state = *allocator.GetState();
+        {
+            Interner table(allocator);
+            state.successfulAllocationsBeforeFailure = fail;
+            if (fail == 0)
+                CHECK(table.InsertOrGet("abc") == Interner::INVALID_ID);
+            else
+                CHECK_THROWS_AS(table.InsertOrGet("abc"), std::bad_alloc);
+            CHECK(table.Empty());
+            state.successfulAllocationsBeforeFailure = SIZE_MAX;
+            auto     id                              = table.InsertOrGet("xyz");
+            Interner moved(std::move(table));
+            CHECK(moved.View(id) == "xyz");
+            CHECK(table.Intern("fresh") == "fresh");
+
+            Allocator destination;
+            Interner  assigned(destination);
+            CHECK(assigned.Intern("old") == "old");
+            assigned = std::move(moved);
+            CHECK(assigned.View(id) == "xyz");
+            CHECK(destination.GetState()->allocations == destination.GetState()->deallocations);
+            CHECK(moved.Intern("reused") == "reused");
+            CHECK(destination.GetState()->allocations == destination.GetState()->deallocations);
+            assigned.Clear();
+            CHECK(assigned.Intern("reset") == "reset");
+        }
+        CHECK(state.allocations == state.deallocations);
+    }
+}
+
+TEST_CASE("StringInterner propagates policy lock failures")
+{
+    struct ThrowingMutex
+    {
+        void lock() { throw std::runtime_error("lock"); }
+        void unlock() noexcept {}
+    };
+    NGIN::Utilities::StringInterner<NGIN::Memory::SystemAllocator, ThrowingMutex> table;
+    CHECK_THROWS_AS(table.Size(), std::runtime_error);
+    CHECK_THROWS_AS(table.Clear(), std::runtime_error);
 }

@@ -1,7 +1,6 @@
 #include <NGIN/Async/TaskSupervisor.hpp>
 #include <catch2/catch_test_macros.hpp>
 
-#include "../../src/NGIN/Net/SocketPlatform.hpp"
 #include <NGIN/Async/CurrentEnvironment.hpp>
 #include <NGIN/Async/Task.hpp>
 #include <NGIN/Execution/CooperativeScheduler.hpp>
@@ -33,10 +32,9 @@ namespace
 
     Endpoint BoundEndpoint(const SocketHandle& handle)
     {
-        sockaddr_storage address {};
-        socklen_t        length = sizeof(address);
-        REQUIRE(::getsockname(NGIN::Net::detail::ToNative(handle), reinterpret_cast<sockaddr*>(&address), &length) == 0);
-        return NGIN::Net::detail::FromSockAddr(address, length);
+        auto endpoint = handle.LocalEndpoint();
+        REQUIRE(endpoint.has_value());
+        return endpoint.value();
     }
 
     template<typename Predicate>
