@@ -2,13 +2,17 @@
 
 Date: 2026-09-29; reordered 2026-10-04.
 
-Status: Phase 0 and the Phase 1/3 checkpoint are complete. The file-path follow-up
-reduced startup and polling costs. Fallback transfer, stat, and historical
-fallback cold-open gates remain open, so T23 remains open.
-[File I/O follow-up](Phase2Files.md)
-This is follow-up work within **T23**, not a replacement acceptance contract.
+Status on 2026-12-20 — [native Linux acceptance](../ReleaseReadiness.md#r21-on-native-linux)
+passed on two CPU models. The [WSL2 limitation](../ReleaseReadiness.md#wsl2-limitation)
+remains documented. The [file I/O follow-up](Phase2Files.md) and
+[initial comparison](Performance.md) are historical checkpoints.
 [Requirements.md](Requirements.md) and the original performance limits still apply.
-[Performance.md](Performance.md) records the current measurements and failures.
+
+The phase lists below preserve the original experiments, including alternatives
+that were never adopted. For example, the implementation kept the retirement
+handoff and shared ownership. It removed unused private report storage without
+coallocating escaping objects. The [final checklist](#final-acceptance-and-tracking)
+records the decisions and completed checks.
 
 ## Objective and baseline
 
@@ -468,20 +472,18 @@ unsuccessful experiments without discarding unrelated user work.
 
 - [x] Phase 0 event attribution, file-path bisect, and stated targets.
 - [x] Phase 1 suspended-receive checkpoint, or documented decision to retain it.
-- [ ] Phase 2 file-path checkpoint(s), or documented decision to retain them. Native
-  transfers and cold-open pass. Fallback transfers, stat, and historical fallback
-  cold-open remain open.
+- [x] Phase 2 kept the file-worker and poll changes. Native Linux passed
+  transfer, stat and cold setup gates with the single-worker handoff.
 - [x] Phase 3 spawn/yield/join and ready-UDP tail checkpoint, or documented finding.
-- [ ] Phase 4 remaining transfer checkpoint(s), if required.
-- [ ] Phase 5 root storage checkpoint(s), optional and independent of the gates.
-- [ ] Final T22 verification against the changed implementation: required Linux suites,
+- [x] Phase 4 retained the runtime delivery boundary. The single-worker
+  handoff recovered transfer latency without weakening cancellation.
+- [x] The narrower Phase 5 [root storage](../ReleaseReadiness.md#root-allocation-and-supervisor-follow-up)
+  removed two fixed allocations from the private root.
+- [x] Final T22 verification against the changed implementation: required Linux suites,
   sanitizers, public headers, installed consumers, portable loop, and Hello.IO modes.
-- [ ] Final T23 review against the original gates: p50/p95/p99 at most +25%, mean
+- [x] Final T23 review against the original gates: p50/p95/p99 at most +25%, mean
   at most +20%, cold setup at most +50%, idle CPU reduced at least 80%, no periodic
   network wakeups, and median single-operation cancellation/idle shutdown below 1 ms.
 
-T22's current evidence covers the saved implementation, not future changes.
-Do not mark T23 complete until all required end-to-end and structural gates pass.
-Phase improvements may be retained while T23 remains open. T24 documentation/consumer
-closure and T25/T26 native verification retain their existing responsibilities;
-T27 remains the final redesign audit.
+[T22–T27](Tasks.md#evidence-record) cover the saved implementation.
+Repeat the affected gates after runtime, test or build changes.

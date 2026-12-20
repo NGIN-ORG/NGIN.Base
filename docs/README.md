@@ -19,7 +19,7 @@
 - [Components](Components.md): public-header ownership and dependency direction
 - [Completion baseline](Baseline.md): header/test inventory, library sizes, and performance reference
 - [Platform support](PlatformSupport.md): supported systems, capability differences, and known limitations
-- [Release readiness](ReleaseReadiness.md): verification evidence and remaining approval gates
+- [Release readiness](ReleaseReadiness.md): native verification, performance evidence and platform limitations
 
 Public headers are the API source of truth. Implementation planning is tracked
 outside this documentation tree; Git history preserves completed designs.

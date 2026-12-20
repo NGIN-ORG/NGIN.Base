@@ -1,9 +1,82 @@
 # Release-readiness audit
 
-**Hold as of 2026-12-20.** The six Linux regression cases pass. Windows
-and macOS now have native CI evidence. The Linux timing limits in R21
-still determine release readiness. Track results by commit. The [August record](measurements/release-readiness-2026-08-05.md)
+**Ready for the native Linux, Windows and macOS matrix as of 2026-12-20.**
+All six regressions passed, as did the full CI matrix and both native Linux
+performance series. [WSL2 file latency](#wsl2-limitation) remains outside
+some limits. The [August record](measurements/release-readiness-2026-08-05.md)
 describes the previous seven-component package.
+
+## Native acceptance on 2026-12-20
+
+The tested candidate is Base `6f9be8bc564cb2591365bee97a04159e554219db`
+with workspace `31e27ef0609d48a5c44f5621cf3e5c90061ce822`. The
+[Base workflow](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50694058486)
+passed all 20 correctness, package, parser, provider and sanitizer jobs.
+[ASan/UBSan](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50694058486/job/156427666821)
+passed 1,071 cases with six skips and executed AVX-512. [TSan](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50694058486/job/156427666875)
+passed 1,070 cases with seven skips.
+[Workspace integration](https://github.com/NGIN-ORG/NGIN/actions/runs/50694445680)
+passed all three Hello.IO jobs and both measurement jobs. The
+[workspace plan](https://github.com/NGIN-ORG/NGIN/blob/main/docs/plans/ngin-base-stabilization.md)
+links each requirement to implementation and tests. The evidence below
+supersedes the previous checkpoints. Publication and versioning are separate.
+
+| Native host | Result | Platform evidence |
+| --- | --- | --- |
+| [Windows x64, MSVC 19.52](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50694058486/job/156427667050) | 1,029 passed, five disabled TLS cases skipped | IOCP, AVX-512, file retirement and shared DLL consumers passed. [Five rounds](https://github.com/NGIN-ORG/NGIN/actions/runs/50694445680/artifacts/17393678068) gave median cancellation and shutdown of 22.2 and 105.8 µs. |
+| [macOS ARM64, AppleClang 21](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50694058486/job/156427666990) | 1,026 passed, eight skips for IOCP, native files, AVX-512 and disabled TLS | kqueue, fibers, NEON, fallback files and UDP recovery passed. [Five rounds](https://github.com/NGIN-ORG/NGIN/actions/runs/50694445680/artifacts/17393971652) gave 31.333 and 54.209 µs respectively. Fallback cold-open time varied from 150 to 18,277.6 µs. |
+| [Linux x64, GCC 15.2](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50694058486/job/156427666831) | 1,073 passed, seven skips for IOCP, AVX-512 and disabled TLS | Both file backends passed. Separate provider jobs covered OpenSSL TLS, BoringSSL and libsodium. Clang and ARM64 GCC also passed. |
+
+### R21 on native Linux
+
+The [reproduction workflow](https://github.com/NGIN-ORG/NGIN/blob/31e27ef0609d48a5c44f5621cf3e5c90061ce822/.github/workflows/base-performance.yml)
+rebuilt `203f704e`, `b44612e`, `0b00203` and the candidate on the same
+host per run. It used the existing harness patches and Release GCC 15.2.
+Each series rotated the controls across five rounds, 85 timing processes
+and three independent allocation processes. The [calculation](https://github.com/NGIN-ORG/NGIN/blob/31e27ef0609d48a5c44f5621cf3e5c90061ce822/Tools/scripts/measure_base_runtime.py)
+keeps the original 20% mean, 25% percentile and 50% cold limits.
+
+| Independent four-vCPU run | Matched | Historical | Idle CPU reduction | Median cancellation / shutdown |
+| --- | ---: | ---: | ---: | ---: |
+| [EPYC 9V74, 85a11d0](https://github.com/NGIN-ORG/NGIN/actions/runs/50693269250/artifacts/17394130757) · [comparison](measurements/native-handoff.csv) | 47/47 | 37/37 | 98.17–99.73% | 178.243 / 48.011 µs |
+| [EPYC 7763, 6f9be8b](https://github.com/NGIN-ORG/NGIN/actions/runs/50694445236/artifacts/17394246270) · [comparison](measurements/native-acceptance.csv) · [raw samples](measurements/native-acceptance-samples.txt) | 47/47 | 37/37 | 98.44–99.79% | 197.448 / 64.450 µs |
+
+Only a UDP test and documentation changed between these two revisions.
+Both runs passed every applicable limit independently. The final candidate
+measured 9.049 µs for mean spawn/yield/join versus 16.868 original, 19.994
+versus 27.701 for ready UDP and 40.570 versus 38.030 for suspended receive
+at 1,024 sockets. Native cold open was 367.355 versus 307.904 µs and
+fallback was 112.740 versus 118.391. Cancellation ranged from 156.141 to
+223.537 µs and shutdown from 59.471 to 69.419 µs. Each idle interval had
+one voluntary switch, or three with a pending receive. The generation wait
+has no recurring network timer.
+
+Ready results and cannot-stop registrations allocated zero bytes. At
+depths 1/8/64 the counts were zero submissions, two reservations and three
+deliveries. Fairness probes made progress within budgets 16, 64 and 256.
+All overload cases returned to baseline, including both 5,120-operation
+file fixtures. Median mixed-load timer p99 overshoot over 1,000 timers per
+process, in µs, is below with the five-process range.
+
+| File path | Runtime executor | Single external worker |
+| --- | ---: | ---: |
+| Native | 24.652 (22.237–25.164) | 61.491 (57.814–63.094) |
+| Fallback | 27.246 (20.173–36.504) | 970.375 (837.008–1,012.170) |
+
+### WSL2 limitation
+
+The release verdict uses complete native Linux comparisons. It does not
+establish the same latency on WSL2. The [initial local run](measurements/single-worker-runtime.csv)
+passed 46/47 matched and 32/37 historical limits. A single bounded
+[repeat](measurements/wsl-repeat.csv) with the same binaries and
+[raw output](measurements/wsl-repeat-samples.txt) passed 45/47 and 33/37.
+Native and fallback cold opens exceeded matched limits at 513.468 and
+239.014 µs. Both also missed historical limits, as did Auto startup
+and fallback write p95. The rebuilt original missed 18 historical limits
+in the first series and nine in the repeat. Native cold open missed its
+matched limit in both WSL2 series. Treat this as a reproducible local
+limitation. The single-worker change also trades more CPU for latency
+in the network-only diagnostic below.
 
 ## Single-worker acceptance and UDP test correction
 
@@ -353,7 +426,7 @@ native, sanitizer, package and performance results.
 | 3 | Clang passed 124 of 125 focused cases. ASan/UBSan and TSan each passed 121 of 122 focused cases plus 101 async/runtime cases. | AVX-512 skipped on each host configuration. All nine interner cases and the new mount test passed separately on all four builds. Process limits and link-time fault injection run only in unsanitized Linux static tests. Full Clang and sanitizer suites remain for CI. |
 | 3 | Scalar, SSE2 and AVX2 dispatch configurations passed. | Hosted AVX-512 and native NEON execution passed in the follow-up runs. |
 | 4 | All eight component consumers and the complete consumer ran in Linux static, shared and combined configurations. | Static Net initially lacked sandbox socket access and passed with loopback enabled. Serialization also ran in an isolated shared prefix. The follow-up passed Windows DLL consumer and symbol checks. |
-| 5 | T22 Linux functionality refreshed. T23 remains open. | See [measurements](#performance-decision) and the [R01–R23 trace](AsyncRuntime/Tasks.md#requirement-coverage). |
+| 5 | T22 Linux functionality refreshed. T23 was open at this checkpoint. | See [measurements](#performance-decision) and the [R01–R23 trace](AsyncRuntime/Tasks.md#requirement-coverage). |
 | 6 | README ownership example, CLI 66 cases / 695 assertions, Core 44 cases and workspace CTest 84 cases passed. | Workspace workflow, test binaries, MetaGen scanner and Hello.Native, Hello.Hosted, Hello.Reflection and all three Hello.IO modes passed. Hello.IO joined its tasks. |
 | 7 | OpenSSL passed 32 cases including six TLS cases. BoringSSL and libsodium each passed 26. The missing-provider and incompatible-option configurations failed as intended. | Linux builds used separate provider trees. Disabled behavior ran in the default suite. Platform providers require native checks. |
 | 7 | Seven existing Serialization harnesses each replayed 18 fixed JSON/XML inputs with `-runs=1`. All 126 invocations succeeded. | This was bounded corpus replay. The normal suite covered incremental parsing, limits and chunk boundaries. |
@@ -431,7 +504,7 @@ Net local endpoint symbols.
 
 ## Performance decision
 
-R21 and T23 remain open. The [comparison table](measurements/stabilization-runtime.csv)
+R21 and T23 were open at the first checkpoint. The [comparison table](measurements/stabilization-runtime.csv)
 contains **44 passing and three failing matched comparisons**. All matched warm
 means and p50, p95 and p99 metrics met the 20% and 25% limits respectively.
 Only 18 of 37 comparable measurements met the separately recorded historical
@@ -522,8 +595,7 @@ and provider output, raw benchmark output and the three workspace Hello.IO
 runs. Check the [workflow](../.github/workflows/correctness.yml) for Linux
 sanitizer, ISA, provider and replay commands.
 
-T01–T22 have local evidence. T24 documentation and consumer updates are in
-place pending T23. Native Windows and macOS CI evidence satisfies the platform
-requirements for T25 and T26 when all applicable checks pass. Keep T27 open until the same revision passes
-T23, the native and hosted checks, and the final [platform review](PlatformSupport.md).
-No release or publication decision follows from a successful Linux suite alone.
+The [native acceptance record](#native-acceptance-on-2026-12-20) closes T22–T27
+for the tested implementation. R22 uses native CI for Windows and macOS.
+The [platform review](PlatformSupport.md) and [WSL2 limitation](#wsl2-limitation)
+qualify the result. No package was published.

@@ -1,6 +1,9 @@
 # T23 — Linux performance acceptance, 2026-09-29
 
-**T23 remains open: performance acceptance fails.** All 63 benchmark processes
+This historical checkpoint preceded the [native Linux acceptance runs](../ReleaseReadiness.md#r21-on-native-linux)
+and [WSL2 follow-up](../ReleaseReadiness.md#wsl2-limitation).
+
+**Performance acceptance failed at this checkpoint.** All 63 benchmark processes
 completed successfully, including the three separate allocation-instrumented
 processes. Successful workload execution does not mean the latency gates passed.
 No production code was changed or acceptance threshold relaxed.

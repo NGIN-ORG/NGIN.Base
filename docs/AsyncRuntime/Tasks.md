@@ -2,10 +2,11 @@
 
 Date: 2026-09-12
 
-Status: T01–T22 are complete locally. Native Windows and macOS results are recorded per revision. T23 controls final acceptance.
-The [stabilization audit](../ReleaseReadiness.md) refreshes T22 and records
-the T23 comparisons and native CI evidence. Close T23–T27 in dependency order
-using results for the same source.
+Status on 2026-12-20 — T01–T27 complete for the native platform matrix.
+The [stabilization audit](../ReleaseReadiness.md#native-acceptance-on-2026-12-20)
+records the verified source, T23 comparisons, native results and
+[WSL2 file latency limitation](../ReleaseReadiness.md#wsl2-limitation).
+Earlier checkpoints below preserve the original failures.
 
 [Requirements.md](Requirements.md) defines acceptance; [Design.md](Design.md) defines the implementation model.
 [AsyncRuntimePlan.md](../AsyncRuntimePlan.md) is the original proposal snapshot. Track progress here.
@@ -437,20 +438,20 @@ Completed (2026-09-29): the same source fingerprint passed the final ASan/UBSan 
 controlled race, bounded stress, and portable-loop coverage. Canonical Hello.IO validation,
 build, run, and smoke test passed with all three execution modes joined. Commands,
 configuration, and evidence are recorded in [Stage5.md](Stage5.md#t22-completion--2026-09-29).
-T23–T27 remain open; this closes Linux correctness/integration only.
+This checkpoint closed Linux correctness and integration only. T23–T27 were still open.
 
 ### T23 — Demonstrate end-to-end performance acceptance
 
 Requirements: R03, R04, R07, R09, R17, R20, R21. Design: [D8](Design.md#d8--validation-strategy). Depends on: T22.
 
-- [ ] Repeat matched Release original/checkpoint/redesign runs with warmup and multiple processes. Measure file
+- [x] Repeat matched Release original/checkpoint/redesign runs with warmup and multiple processes. Measure file
   and socket latency, helper/spawn cost, mixed-load fairness, cold setup, idle CPU/wakeups, cancellation, shutdown,
   and overloaded memory. Publish raw evidence and analysis with unchanged baseline gates.
 
 Done when: R21 and the structural cost/progress requirements pass. Leave this task open if a file workload still
 regresses beyond its threshold, even when individual helpers improve. Make no unmeasured .NET comparison.
 
-Measured (2026-09-29), **acceptance failed; task remains open**:
+Measured (2026-09-29), **acceptance failed at this checkpoint**:
 [Performance.md](Performance.md) records 60 successful serial Release timing processes
 and three separate passing allocation processes, reconstructed original/checkpoint
 controls, 100-operation latency warmups, and unchanged baseline gates. Against the
@@ -468,7 +469,7 @@ io-wq, make suspended receive, spawn/yield/join, ready UDP, and native file tran
 pass their latency gates on Linux. Fallback file transfers, file stat, and cold setup
 still fail. The fallback/stat cost is runtime-routed delivery, which the current
 cancellation contract requires, so it awaits a contract decision. T23's original
-acceptance gates are unchanged, and T23 remains open.
+acceptance gates were unchanged and T23 remained open at this checkpoint.
 
 File follow-up (2026-11-24): bounded blocking workers now start without a timer
 thread, and dedicated runtime driving uses fewer platform polls. Native
@@ -480,14 +481,19 @@ Stabilization follow-up (2026-12-20): [committed evidence](../ReleaseReadiness.m
 records all 47 matched checks passing on WSL2 after the runner change. Sixteen
 historical limits remain unmet. A separate [native Linux comparison](../ReleaseReadiness.md#native-linux-control)
 passed all historical limits and missed five matched limits. The private
-root allocation change removed two allocations per non-ready root. Keep T23 open.
+root allocation change removed two allocations per non-ready root. This checkpoint left T23 open.
+
+The [single-worker change](../ReleaseReadiness.md#single-worker-handoff) then
+passed all 47 matched and 37 historical limits on two independent native Linux
+hosts. See [final acceptance](../ReleaseReadiness.md#r21-on-native-linux)
+and the [WSL2 limitation](../ReleaseReadiness.md#wsl2-limitation).
 
 ### T24 — Finish documentation and remove superseded machinery
 
 Requirements: R01, R23. Design: [D1](Design.md#d1--architecture-and-change-boundaries),
 [D7](Design.md#d7--implementation-decisions-to-settle-from-evidence). Depends on: T22–T23.
 
-- [ ] Reconcile Async, Execution, IORuntime, IORuntimeContracts, public API docs, package consumers, and examples
+- [x] Reconcile Async, Execution, IORuntime, IORuntimeContracts, public API docs, package consumers, and examples
   with implemented behavior. Remove replaced APIs/paths and temporary instrumentation after preserving evidence.
 
 Done when: no in-scope consumer or current documentation relies on superseded behavior; historical plans are
@@ -497,7 +503,7 @@ clearly identified; final diff and affected checks contain no unrelated churn or
 
 Requirements: R18, R19, R22. Design: [D8](Design.md#d8--validation-strategy). Depends on: T22–T24.
 
-- [ ] Run or obtain native Windows checks for the exact revision. Record IOCP, cancellation and retirement,
+- [x] Run or obtain native Windows checks for the exact revision. Record IOCP, cancellation and retirement,
   runtime modes, component packages, exported symbols and relevant performance.
 
 Native Windows CI results satisfy this task once the evidence is attached and all material failures
@@ -507,7 +513,7 @@ have been resolved and rechecked.
 
 Requirements: R18, R19, R22. Design: [D8](Design.md#d8--validation-strategy). Depends on: T22–T24.
 
-- [ ] Run or obtain repository-defined native macOS backend/host-loop, cancellation/shutdown, and relevant
+- [x] Run or obtain repository-defined native macOS backend/host-loop, cancellation/shutdown, and relevant
   performance checks for the implementation revision and record results.
 
 Done when: native evidence is available and material failures are resolved. If no environment is available,
@@ -517,7 +523,7 @@ record macOS as unverified and leave this task open; portable Linux tests do not
 
 Requirements: R01–R23. Design: [D8](Design.md#d8--validation-strategy). Depends on: T01–T26.
 
-- [ ] Review every requirement against implementation and evidence, inspect the final diff, reconcile this
+- [x] Review every requirement against implementation and evidence, inspect the final diff, reconcile this
   checklist, and report any remaining limitations or open acceptance gates.
 
 Done when: all required behavior, documentation, consumers, performance gates, and platform evidence are complete.
@@ -556,10 +562,18 @@ This table lists the primary delivery/check tasks. Additional requirement refere
 
 ## Evidence record
 
-The [December 2026 Linux audit](../ReleaseReadiness.md) refreshes T22, records
-the T23 performance misses and documents the T24 consumer changes. It includes
-native T25 and T26 CI results. The [workspace acceptance record](https://github.com/NGIN-ORG/NGIN/blob/main/docs/plans/ngin-base-stabilization.md)
-identifies the pinned revision and its final workflow results. T27 remains on hold while a gate fails.
+The [December 2026 audit](../ReleaseReadiness.md) refreshes T22 and records the
+T23 misses, two complete passing native Linux comparisons and T24 consumer
+changes. It includes T25 Windows and T26 macOS results. The [workspace acceptance record](https://github.com/NGIN-ORG/NGIN/blob/main/docs/plans/ngin-base-stabilization.md)
+maps R01–R23 to checks and records the T27 decision.
+
+| Task | Verified revision | Evidence |
+| --- | --- | --- |
+| T22 | Base `6f9be8b` | [All 20 jobs](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50694058486), including both sanitizers, headers and installed consumers |
+| T23 | Base `6f9be8b` | [Five-round native comparison](../ReleaseReadiness.md#r21-on-native-linux), 47 matched and 37 historical passes. WSL2 misses remain recorded. |
+| T24 | Base `6f9be8b`, workspace `31e27ef` | [Components and migration](../ReleaseReadiness.md#components-and-migration), ownership example, Core, UI and Hello.IO |
+| T25 and T26 | Same pair | [Native suites](../ReleaseReadiness.md#native-acceptance-on-2026-12-20) and [five workspace jobs](https://github.com/NGIN-ORG/NGIN/actions/runs/50694445680) |
+| T27 | Same pair | [Requirement coverage](#requirement-coverage), [platform support](../PlatformSupport.md) and [release verdict](../ReleaseReadiness.md) |
 
 Add one entry per completed task or verification checkpoint. Do not replace raw failing evidence with a later
 passing result; identify the fix and new revision so the comparison remains reproducible.
