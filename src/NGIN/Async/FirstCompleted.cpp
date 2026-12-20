@@ -1,3 +1,4 @@
+#include <NGIN/Memory/detail/ContiguousAllocator.hpp>
 #include <NGIN/Async/FirstCompleted.hpp>
 #include <atomic>
 #include <vector>
@@ -84,7 +85,7 @@ namespace NGIN::Async::detail
             continuation.Invoke();
         }
 
-        std::pmr::vector<Watch>               watches;
+        NGIN::Memory::detail::ResourceVector<Watch>               watches;
         CancellationToken                     token;
         CancellationRegistration              cancellation;
         std::atomic<bool>                     claimed {false};

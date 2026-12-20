@@ -2,8 +2,8 @@
 
 The Meta area supplies compile-time identity and callable inspection:
 
-- `TypeId`, `SymbolId`, and `ReflectionIdentity` provide stable NGIN-facing
-  identifiers
+- `TypeId` hashes the compiler-derived qualified name
+- `SymbolId` and `ReflectionIdentity` provide NGIN-facing identifiers
 - `TypeName` exposes compiler-derived diagnostic names
 - `FunctionTraits`, `TypeTraits`, and `EnumTraits` support constrained generic
   code
@@ -13,5 +13,8 @@ stable non-cryptographic identifiers and hash tables. Use CRC/checksums for
 accidental-corruption detection. Neither is a cryptographic integrity primitive;
 use the Crypto component when an attacker can choose input.
 
-Do not persist compiler-derived `TypeName` text as a wire or storage identity.
-Persist an explicit schema or symbol identifier instead.
+Neither `TypeName` nor its `TypeId` hash is a portable wire or storage identity.
+Persist an explicit schema or symbol identifier. Clang with libc++ can report
+an alias such as `std::string_view` without template arguments. Resolving its
+template as `std::basic_string_view` corrects the diagnostic name and changes
+the corresponding hash. Rebuild consumers that compare these identifiers.

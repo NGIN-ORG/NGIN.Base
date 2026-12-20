@@ -1,5 +1,6 @@
 #pragma once
 #include <NGIN/Memory/SystemAllocator.hpp>
+#include <NGIN/Memory/detail/ContiguousAllocator.hpp>
 #include <NGIN/Serialization/Core/ParseResources.hpp>
 #include <algorithm>
 #include <limits>
@@ -126,6 +127,9 @@ namespace NGIN::Serialization::detail
     };
 
     template<class T>
-    using BudgetVector = std::vector<T, BudgetAllocator<T>>;
+    using ContainerAllocator = NGIN::Memory::detail::PayloadAllocator<BudgetAllocator<T>>;
+
+    template<class T>
+    using BudgetVector = std::vector<T, ContainerAllocator<T>>;
 
 }// namespace NGIN::Serialization::detail

@@ -192,6 +192,24 @@ namespace NGIN::Meta
         }();
     };
 
+#if defined(__clang__)
+    namespace detail
+    {
+        // Clang can print a standard alias such as std::string_view for a
+        // specialization. Query the template itself before appending arguments.
+        template<template<typename...> class Template>
+        constexpr std::string_view TemplateName() noexcept
+        {
+            constexpr std::string_view signature = __PRETTY_FUNCTION__;
+            constexpr std::string_view prefix    = "[Template = ";
+            constexpr auto             start     = SVFind(signature, prefix);
+            if constexpr (start == std::string_view::npos || signature.back() != ']')
+                return {};
+            return signature.substr(start + prefix.size(), signature.size() - start - prefix.size() - 1);
+        }
+    }// namespace detail
+#endif
+
     //================ TypeName partial specialization (class templates) =================//
     template<template<typename...> class Template, typename... Args>
     struct TypeName<Template<Args...>>
@@ -207,7 +225,11 @@ namespace NGIN::Meta
             constexpr auto                    raw     = RawTypeNameBuilder<ThisT>::name;
             auto                              baseEnd = SVFindChar(raw, '<');
             std::string_view                  base    = (baseEnd == std::string_view::npos) ? raw : raw.substr(0, baseEnd);
-            std::string_view                  qbase   = base;
+#if defined(__clang__)
+            if (baseEnd == std::string_view::npos && !detail::TemplateName<Template>().empty())
+                base = detail::TemplateName<Template>();
+#endif
+            std::string_view qbase = base;
             if constexpr (!Qualified)
             {
                 auto pos = FindLastTopLevelDoubleColon(base);

@@ -323,8 +323,10 @@ namespace NGIN::Serialization::XML
         m_impl->state->root = root;
         if (!m_impl->state->WithinMemoryLimit())
             return Failure<Document>(BuildErrorCode::MemoryLimitExceeded, "XML builder memory limit exceeded");
-        detail::BudgetVector<UInt8> empty {m_impl->state->Allocator<UInt8>()};
-        m_impl->attached.swap(empty);
-        return detail::DocumentAccess::MakeDocument(std::move(m_impl->state));
+        // Destroy the complete scratch vector, including iterator metadata,
+        // while the document that owns its allocation budget is still alive.
+        auto state = std::move(m_impl->state);
+        m_impl.reset();
+        return detail::DocumentAccess::MakeDocument(std::move(state));
     }
 }// namespace NGIN::Serialization::XML

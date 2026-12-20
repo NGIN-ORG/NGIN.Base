@@ -76,8 +76,7 @@ namespace NGIN::Async
             Task<T, E> input(std::move(task));
 
             detail::RootRetirementSignal retirement;
-            TaskScope<E>                 owner(ctx.GetEnvironment(), 1);
-            detail::RootScopeAccess::OnRetirement(owner, &detail::RootRetirementSignal::Notify, &retirement);
+            auto owner = detail::RootScopeAccess::Create<E>(ctx.GetEnvironment(), &detail::RootRetirementSignal::Notify, &retirement);
             auto admitted = owner.Spawn(std::move(input));
             if (!admitted)
             {

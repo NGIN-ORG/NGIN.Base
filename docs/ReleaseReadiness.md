@@ -1,10 +1,118 @@
 # Release-readiness audit
 
-**Hold as of 2026-12-20.** The six Linux regression cases pass. The runner
-follow-up passed 46 of 47 matched latency and setup comparisons. Fallback
-cold open and historical performance limits remain open. Track native results
-by commit. The [August record](measurements/release-readiness-2026-08-05.md)
+**Hold as of 2026-12-20.** The six Linux regression cases pass. The committed
+build passed all 47 matched latency and setup comparisons on WSL2. Sixteen
+historical limits remain unmet. Track native results by commit. The [August record](measurements/release-readiness-2026-08-05.md)
 describes the previous seven-component package.
+
+## Committed comparison and native verification
+
+Base `d7b590a69f35ecdb6dd6e2f190b223c25b632771` and workspace
+`8ae3372c8138dc5bd72ebbb94e953f3db2ff47fa` passed [all three Hello.IO jobs](https://github.com/NGIN-ORG/NGIN/actions/runs/50688293402).
+[Base run 50687904837](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50687904837)
+passed all six installed configurations and Linux ARM64. AppleClang built
+the headers and components. Its native run passed the endpoint and NEON
+checks and failed four cases. The fix resolves the temporary root before
+checking symlink destinations, obtains the actual template name on Clang
+when an alias hides it, and retries TCP accept and receive only on WouldBlock
+with a three-second deadline. Clang 20 with libc++ reproduced the original
+string_view spelling and verified the corrected name. All 32 affected cases
+passed on both GCC and Clang with libstdc++. Both TCP tests passed 100 times
+each on GCC. The local Debug suite passed 1,062 cases with seven skips.
+The filesystem case also passed with a symlink as the temporary root.
+All five Reflection cases and the Hello.Reflection smoke test passed.
+
+The [Windows measurements](https://github.com/NGIN-ORG/NGIN/actions/runs/50688293402/artifacts/17390564538)
+record median cancellation and shutdown of 18.6 and 114.9 µs.
+Both file modes returned to the starting allocation levels after 5,120
+operations each. Linking the benchmark executable with the static MSVC
+runtime restored standard PMR coverage without changing the coverage check.
+The [macOS measurements](https://github.com/NGIN-ORG/NGIN/actions/runs/50688293402/artifacts/17391003097)
+record 27.041 and 60.125 µs and zero retained bytes in the file fallback.
+Each host completed five timing rounds and three separate allocation runs.
+
+The [new comparison](measurements/committed-runtime.csv) and [raw results](measurements/committed-samples.txt)
+use the same four controls and rotation as the runner follow-up below.
+All 85 serial timing and three separate allocation processes succeeded.
+The runner binaries required no rebuild for the Apple and exception changes.
+Fallback cold open was 162.721 µs (157.459–209.909), versus 163.787 µs
+original. The earlier series exceeded the limit. In five diagnostic processes
+neither worker parked on a futex between setting its thread name and opening
+the first file. These traces provide no evidence for adding a startup spin.
+They ran separately from the acceptance timings.
+
+Median cancellation and shutdown were 215.097 and 90.192 µs. Network idle
+CPU dropped 99.08–99.88%. Ready and cannot-stop registration samples
+allocated zero bytes. The three depths still used zero ordinary submissions,
+two reservations and three deliveries. Fairness stayed within each budget.
+Both file backends returned to the starting allocation count and bytes.
+Of 37 historical limits, 21 passed. The original rebuilt on this host missed
+17 of those limits, including 14 of the same 16. The two candidate-only
+misses were ready UDP mean and fallback stat p95. This makes host effects
+important to separate from implementation changes. Keep all failures.
+The [Linux comparison workflow](https://github.com/NGIN-ORG/NGIN/actions/workflows/base-performance.yml)
+reconstructs the four source trees from Git and preserves process logs and
+hashes alongside the gate calculations.
+
+### Native Linux control
+
+[Run 50688619928](https://github.com/NGIN-ORG/NGIN/actions/runs/50688619928)
+tested the same Base revision with the four-tree workflow in workspace
+`46100cf` on a four-CPU AMD EPYC 7763 runner with Ubuntu GCC 15.2.
+The [comparison](measurements/hosted-runtime.csv) and [raw artifact](https://github.com/NGIN-ORG/NGIN/actions/runs/50688619928/artifacts/17391553307)
+record 88 successful processes. The acceptance job failed. All 37 historical
+limits passed but five matched limits failed. These results must be evaluated
+together on each host. Combining the best figures across hosts would hide
+regressions.
+
+| Workload and metric (µs) | Original | Candidate | Limit |
+| --- | ---: | ---: | ---: |
+| Spawn/yield/join p95 | 17.312 | 24.716 | 21.640 |
+| Spawn/yield/join p99 | 27.672 | 35.035 | 34.590 |
+| Ready UDP mean | 26.769 | 32.435 | 32.122 |
+| Suspended receive, 1,024 sockets, mean | 37.757 | 46.719 | 45.309 |
+| Suspended receive, 1,024 sockets, p50 | 35.797 | 46.267 | 44.746 |
+
+Idle CPU dropped 98.56–99.74%. Median cancellation took 166.982 µs and
+shutdown took 55.051 µs. The eight-socket suspended receive case passed.
+
+### Root allocation and supervisor follow-up
+
+The [root-only experiment](measurements/root-runtime.csv) used `d7b590a`
+as the preceding control. The [88 process logs](measurements/root-samples.txt)
+record the same WSL2 configuration. SyncWait and RunTask still use TaskScope
+ownership, cancellation, completion reservations and final frame retirement.
+Only their private single-operation root skips the separate diagnostics report.
+Its consumer takes the operation result directly. External scopes and the
+RunTask user scope retain their reports.
+
+The one-worker depth-one child used 11 allocations and 2,928 bytes, down
+from 13 and 3,048. All 84 focused cases passed in Debug, ASan/UBSan and
+TSan, including resource failure at each allocation before admission. The
+matched gates passed 47/47 and historical gates passed 21/37. Mean ready
+UDP rose from 38.989 to 40.604 µs and mean suspended receive at 1,024
+sockets fell from 55.907 to 53.115 µs. Keep the allocation saving without
+claiming a general latency improvement.
+
+The subsequent supervisor change targets the 1,024-socket mean and p50
+misses. In the eight-active-socket fixture, rearmed children accumulate at
+the back of the owner list behind 1,016 idle siblings. Check the first
+slot for FIFO retirement, then search from the back. This preserves report
+order and limits the normal rearm search to the recent active slots. The
+root-only numbers above precede this change.
+
+### MSVC Debug findings
+
+[Job 156408119256](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50687904837/job/156408119256)
+ran the native IOCP, local endpoint and file cancellation tests successfully.
+The timeout made eight failed allocation-injection cases visible. Three XML
+builder tests crashed and two async checks failed. MSVC checked vectors and
+strings can request an iterator proxy in a non-throwing constructor.
+Their metadata now uses standard allocation independently of the fallible
+payload allocator. Iterator checks remain enabled. Application elements and
+parser buffers still use the caller's resource and limits. XML Finish releases
+the whole scratch container before transferring the document budget. WhenAll
+sequences admissions explicitly so a later rejection preserves input order.
 
 ## Runner and platform follow-up
 
@@ -132,12 +240,16 @@ For 2.4, use the following failure rules when extending the affected APIs.
 
 ## Verification by phase
 
+This table preserves the first stabilization run. The [committed comparison](#committed-comparison-and-native-verification)
+and [runner follow-up](#runner-and-platform-follow-up) record subsequent
+native, sanitizer, package and performance results.
+
 | Phase | Local result | Scope and remaining evidence |
 | --- | --- | --- |
 | 0–2 | GCC Debug passed 1,061 of 1,068 non-package cases with seven skips. The last case added mount failure and recovery coverage. | Windows IOCP, AVX-512 and five provider-dependent TLS cases skipped. The enabled TLS run covered those five. All 357 installed headers have owners and 345 public headers compiled independently. |
 | 3 | Clang passed 124 of 125 focused cases. ASan/UBSan and TSan each passed 121 of 122 focused cases plus 101 async/runtime cases. | AVX-512 skipped on each host configuration. All nine interner cases and the new mount test passed separately on all four builds. Process limits and link-time fault injection run only in unsanitized Linux static tests. Full Clang and sanitizer suites remain for CI. |
-| 3 | Scalar, SSE2 and AVX2 dispatch configurations passed. | AVX-512 and native NEON execution remain open. |
-| 4 | All eight component consumers and the complete consumer ran in Linux static, shared and combined configurations. | Static Net initially lacked sandbox socket access and passed with loopback enabled. Serialization also ran in an isolated shared prefix. Windows DLL verification remains open. |
+| 3 | Scalar, SSE2 and AVX2 dispatch configurations passed. | Hosted AVX-512 and native NEON execution passed in the follow-up runs. |
+| 4 | All eight component consumers and the complete consumer ran in Linux static, shared and combined configurations. | Static Net initially lacked sandbox socket access and passed with loopback enabled. Serialization also ran in an isolated shared prefix. The follow-up passed Windows DLL consumer and symbol checks. |
 | 5 | T22 Linux functionality refreshed. T23 remains open. | See [measurements](#performance-decision) and the [R01–R23 trace](AsyncRuntime/Tasks.md#requirement-coverage). |
 | 6 | README ownership example, CLI 66 cases / 695 assertions, Core 44 cases and workspace CTest 84 cases passed. | Workspace workflow, test binaries, MetaGen scanner and Hello.Native, Hello.Hosted, Hello.Reflection and all three Hello.IO modes passed. Hello.IO joined its tasks. |
 | 7 | OpenSSL passed 32 cases including six TLS cases. BoringSSL and libsodium each passed 26. The missing-provider and incompatible-option configurations failed as intended. | Linux builds used separate provider trees. Disabled behavior ran in the default suite. Platform providers require native checks. |
@@ -160,8 +272,8 @@ provider jobs. The runner follow-up above records the first hosted results.
 - The sanitizer log implicated `ArrayStorage<unsigned char, 64>` at
   `BackendTraits.hpp:45` in the AVX-512 path of two runtime scan tests.
   The variant now keeps 64-byte vector operations local to its compiled
-  translation unit and bounds the tail. Run both cases with actual AVX-512
-  dispatch under ASan/UBSan. Save CPU flags, build flags and dispatch output.
+  translation unit and bounds the tail. [ASan/UBSan job 156402344443](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50686069852/job/156402344443)
+  executed the compiled AVX-512 kernel and both runtime scan cases. All three passed.
 - AppleClang ARM64 encountered ELF assembly directives, an unavailable ARM
   hint and SDK feature requirements for `ucontext`. Source selection now
   follows the fiber backend, the Darwin source declares its SDK features and
@@ -289,7 +401,9 @@ cmake --preset tests
 cmake --build --preset tests-debug
 ctest --test-dir build/tests -C Debug --output-on-failure --no-tests=error -LE Base.Package
 ctest --test-dir build/tests -C Debug --output-on-failure --no-tests=error -L Base.Package
-cmake --preset benchmarks
+# Choose one configure command. Use the static CRT for MSVC allocation counters.
+cmake --preset benchmarks -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded  # Windows
+cmake --preset benchmarks  # macOS
 cmake --build build/benchmarks --config Release --target IORuntimeBenchmarks IORuntimeFileBenchmarks IORuntimeNetworkBenchmarks IORuntimeMixedBenchmarks AsyncRuntimeBenchmarks
 cmake --build build/benchmarks --config Release --target AsyncRuntimeAllocationBenchmarks IORuntimeAllocationBenchmarks IORuntimeFileAllocationBenchmarks ConcurrentMapBench ConcurrentMapAllocationBench
 ```

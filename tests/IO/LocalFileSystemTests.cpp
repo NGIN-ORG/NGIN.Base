@@ -572,13 +572,16 @@ TEST_CASE("IO.LocalFileSystem extended operations", "[IO][LocalFileSystem][posix
     REQUIRE(absolute.has_value());
     REQUIRE(absolute.value().View() == filePath.View());
 
+    // The temp directory itself can contain symlinks, e.g. /var on macOS.
+    const auto canonicalRoot = fs.Canonical(root);
+    REQUIRE(canonicalRoot.has_value());
     auto canonical = fs.Canonical(symlinkPath);
     REQUIRE(canonical.has_value());
-    REQUIRE(canonical.value().View() == filePath.View());
+    REQUIRE(canonical.value().View() == canonicalRoot.value().Join("nested/file.txt").View());
 
     auto weaklyCanonical = fs.WeaklyCanonical(root.Join("nested/missing/child.txt"));
     REQUIRE(weaklyCanonical.has_value());
-    REQUIRE(weaklyCanonical.value().View() == root.Join("nested/missing/child.txt").LexicallyNormal().View());
+    REQUIRE(weaklyCanonical.value().View() == canonicalRoot.value().Join("nested/missing/child.txt").View());
 
     auto symlinkTarget = fs.ReadSymlink(symlinkPath);
     REQUIRE(symlinkTarget.has_value());

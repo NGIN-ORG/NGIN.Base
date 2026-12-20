@@ -65,6 +65,9 @@ TEST_CASE("TypeName reports standard library types", "[Meta][TypeName]")
     CHECK(StringViewTraits::unqualifiedName == std::string_view {"basic_string_view<char, char_traits<char>>"});
     CHECK(StringViewTraits::namespaceName == std::string_view {"std"});
 
+    using WideViewTraits = NGIN::Meta::TypeName<std::wstring_view>;
+    CHECK(WideViewTraits::qualifiedName == std::string_view {"std::basic_string_view<wchar_t, std::char_traits<wchar_t>>"});
+
     using VectorTraits = NGIN::Meta::TypeName<std::vector<int>>;
     CHECK(VectorTraits::qualifiedName == std::string_view {"std::vector<int, std::allocator<int>>"});
     CHECK(VectorTraits::unqualifiedName == std::string_view {"vector<int, allocator<int>>"});

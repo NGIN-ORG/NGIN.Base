@@ -2,6 +2,7 @@
 /// @brief Bounded ownership, cancellation, and explicit joining of child tasks.
 #pragma once
 
+#include <NGIN/Memory/detail/ContiguousAllocator.hpp>
 #include <NGIN/Async/ScopeReport.hpp>
 #include <NGIN/Async/Task.hpp>
 
@@ -124,20 +125,27 @@ namespace NGIN::Async
 
         struct State final : std::enable_shared_from_this<State>
         {
-            State(AsyncEnvironment initialEnvironment, std::size_t childCapacity)
-                : environment(std::move(initialEnvironment)), executor(this->environment.executor),
+            State(AsyncEnvironment initialEnvironment, std::size_t childCapacity,
+                  void (*retired)(void*) noexcept, void* context)
+                : retirementCallback(retired), retirementContext(context),
+                  environment(std::move(initialEnvironment)), executor(this->environment.executor),
                   cancellation({this->environment.cancellation}, this->environment.resource), capacity(childCapacity),
-                  children(this->environment.resource),
-                  report(std::allocate_shared<detail::ScopeReportStorage<E>>(
-                          std::pmr::polymorphic_allocator<detail::ScopeReportStorage<E>>(this->environment.resource),
-                          this->environment.resource))
+                  children(this->environment.resource)
             {
                 this->environment.Validate();
                 if (!executor.SupportsCompletionReservations() || capacity == 0)
                     throw std::invalid_argument("TaskScope requires a tracked executor and positive child capacity");
                 this->environment.cancellation = cancellation.GetToken();
                 children.reserve(capacity);
-                report->errors.reserve(capacity);
+                // Internal roots consume the single operation directly. Only
+                // externally joinable scopes need a separately retained report.
+                if (!retirementCallback)
+                {
+                    report = std::allocate_shared<detail::ScopeReportStorage<E>>(
+                            std::pmr::polymorphic_allocator<detail::ScopeReportStorage<E>>(this->environment.resource),
+                            this->environment.resource);
+                    report->errors.reserve(capacity);
+                }
             }
 
             void Complete(ChildBase& child) noexcept
@@ -202,9 +210,16 @@ namespace NGIN::Async
                     {
                         if (child.outcome->IsStopped() && !report->stopped)
                             report->stopped = child.outcome->StopReason();
-                        const auto found = std::find_if(children.begin(), children.end(),
-                                                        [&child](const auto& entry) { return entry.get() == &child; });
-                        assert(found != children.end());
+                        // Newly rearmed operations sit at the back, often behind
+                        // many idle siblings. Keep FIFO retirement cheap as well.
+                        auto found = children.begin();
+                        if (found->get() != &child)
+                        {
+                            const auto recent = std::find_if(children.rbegin(), children.rend(),
+                                                             [&child](const auto& entry) { return entry.get() == &child; });
+                            assert(recent != children.rend());
+                            found = (recent + 1).base();
+                        }
                         retiredChild = std::move(*found);
                         children.erase(found);
                     }
@@ -259,7 +274,7 @@ namespace NGIN::Async
             LinkedCancellationSource                       cancellation;
             const std::size_t                              capacity;
             mutable std::mutex                             mutex;
-            std::pmr::vector<std::shared_ptr<ChildBase>>   children;
+            NGIN::Memory::detail::ResourceVector<std::shared_ptr<ChildBase>>   children;
             std::size_t                                    pending {};
             std::shared_ptr<detail::ScopeReportStorage<E>> report;
             bool                                           closing {};
@@ -503,11 +518,14 @@ namespace NGIN::Async
             return child;
         }
 
-        static std::shared_ptr<State> CreateState(AsyncEnvironment environment, std::size_t capacity)
+        explicit TaskScope(std::shared_ptr<State> state) noexcept : m_state(std::move(state)) {}
+
+        static std::shared_ptr<State> CreateState(AsyncEnvironment environment, std::size_t capacity,
+                                                  void (*retired)(void*) noexcept = nullptr, void* context = nullptr)
         {
             environment.Validate();
             return std::allocate_shared<State>(std::pmr::polymorphic_allocator<State>(environment.resource),
-                                               environment, capacity);
+                                               environment, capacity, retired, context);
         }
         std::shared_ptr<State> m_state;
     };
@@ -552,7 +570,7 @@ namespace NGIN::Async
             static void Abort(TaskScope<E>& scope) noexcept
             {
                 auto&                                                               state = *scope.m_state;
-                std::pmr::vector<std::shared_ptr<typename TaskScope<E>::ChildBase>> discarded(state.environment.resource);
+                NGIN::Memory::detail::ResourceVector<std::shared_ptr<typename TaskScope<E>::ChildBase>> discarded(state.environment.resource);
                 {
                     std::lock_guard lock(state.mutex);
                     state.closing = true;
@@ -568,19 +586,24 @@ namespace NGIN::Async
         struct RootScopeAccess final
         {
             template<typename E>
-            static void OnRetirement(TaskScope<E>& scope, void (*callback)(void*) noexcept, void* context) noexcept
+            static TaskScope<E> Create(AsyncEnvironment environment, void (*callback)(void*) noexcept, void* context)
             {
-                assert(scope.m_state->pending == 0 && !scope.m_state->retirementCallback);
-                scope.m_state->retirementCallback = callback;
-                scope.m_state->retirementContext  = context;
+                assert(callback);
+                return TaskScope<E>(TaskScope<E>::CreateState(std::move(environment), 1, callback, context));
             }
             template<typename E>
             static void JoinRetired(TaskScope<E>& scope)
             {
-                auto join = scope.Join();
-                if (!join.await_ready())
-                    std::terminate();
-                (void) join.await_resume();
+                auto& state = *scope.m_state;
+                {
+                    std::lock_guard lock(state.mutex);
+                    if (state.pending != 0 || !state.retirementCallback || state.children.size() != 1)
+                        std::terminate();
+                    state.joined = true;
+                }
+                // Retirement has released the frame. As in public Join, release
+                // user captures outside the owner lock before consuming the result.
+                state.children.front()->ReleaseFactory();
             }
         };
     }// namespace detail

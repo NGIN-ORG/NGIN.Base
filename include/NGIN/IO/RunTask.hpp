@@ -100,8 +100,8 @@ namespace NGIN::IO
         NGIN::Async::TaskScope<E> scope(runtime.GetExecutor(), cancellation, childCapacity);
         NGIN::Async::TaskContext  rootContext(scope.GetEnvironment());
         NGIN::Async::TaskContext  supervisorContext(runtime.GetExecutor());
-        NGIN::Async::TaskScope<>  rootOwner(supervisorContext.GetEnvironment(), 1);
-        NGIN::Async::detail::RootScopeAccess::OnRetirement(rootOwner, +[](void* raw) noexcept { static_cast<Runtime*>(raw)->RequestStop(); }, &runtime);
+        auto rootOwner = NGIN::Async::detail::RootScopeAccess::Create<NGIN::Async::NoError>(
+                supervisorContext.GetEnvironment(), +[](void* raw) noexcept { static_cast<Runtime*>(raw)->RequestStop(); }, &runtime);
         auto operation = rootOwner.Spawn(detail::RunRoot(supervisorContext, rootContext, scope, factory));
         if (!operation)
         {

@@ -476,6 +476,12 @@ cold-open passes both references. Fallback cold-open improves and misses the
 historical limit. Fallback transfer and stat latency still miss their gates.
 [File I/O measurements and verification](Phase2Files.md)
 
+Stabilization follow-up (2026-12-20): [committed evidence](../ReleaseReadiness.md#committed-comparison-and-native-verification)
+records all 47 matched checks passing on WSL2 after the runner change. Sixteen
+historical limits remain unmet. A separate [native Linux comparison](../ReleaseReadiness.md#native-linux-control)
+passed all historical limits and missed five matched limits. The private
+root allocation change removed two allocations per non-ready root. Keep T23 open.
+
 ### T24 — Finish documentation and remove superseded machinery
 
 Requirements: R01, R23. Design: [D1](Design.md#d1--architecture-and-change-boundaries),

@@ -5,6 +5,7 @@
 #include <NGIN/Memory/FallbackAllocator.hpp>
 #include <NGIN/Memory/SystemAllocator.hpp>
 #include <NGIN/Memory/detail/CheckedArithmetic.hpp>
+#include <NGIN/Memory/detail/ContiguousAllocator.hpp>
 
 #include "../Support/FailureInjection.hpp"
 
@@ -99,4 +100,29 @@ TEST_CASE("fallback allocator routes only from definitive ownership", "[Memory][
     allocator.Deallocate(secondaryPointer, 16, alignof(std::max_align_t));
     CHECK(primaryState->deallocations == 1);
     CHECK(secondaryState->deallocations == 1);
+}
+
+TEST_CASE("Checked iterator metadata cannot consume the payload allocation budget", "[Memory][Allocator]")
+{
+    using Storage = std::pmr::polymorphic_allocator<int>;
+    using Payload = NGIN::Memory::detail::ContiguousAllocator<Storage>;
+    using Proxy   = std::allocator_traits<Payload>::rebind_alloc<std::byte>;
+    static_assert(std::is_same_v<std::allocator_traits<Proxy>::rebind_alloc<int>, Payload>);
+
+    NGIN::Tests::FailureMemoryResource resource;
+    Payload                           payload(&resource);
+    resource.FailNextAllocation();
+    Proxy metadata(payload);
+    auto* proxy = metadata.allocate(1);
+    metadata.deallocate(proxy, 1);
+    CHECK(resource.AllocationAttempts() == 0);
+    REQUIRE_THROWS_AS((void) Payload(metadata).allocate(1), std::bad_alloc);
+    CHECK(resource.AllocationAttempts() == 1);
+
+    std::vector<int, Payload> data(payload);
+    resource.FailNextAllocation();
+    REQUIRE_THROWS_AS(data.push_back(1), std::bad_alloc);
+    REQUIRE(data.empty());
+    data.push_back(2);
+    CHECK(data.front() == 2);
 }

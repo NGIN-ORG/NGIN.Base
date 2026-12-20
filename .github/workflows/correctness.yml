@@ -55,7 +55,7 @@ jobs:
           cmake --preset tests 2>&1 | tee configure.log
           cmake --build --preset tests-debug -- -k 0 2>&1 | tee build.log
       - name: Test
-        run: ctest --test-dir build/tests -C Debug --output-on-failure --no-tests=error --timeout 90 -LE Base.Package
+        run: ctest --test-dir build/tests -C Debug --output-on-failure --no-tests=error --timeout 90 -j ${{ runner.os == 'Windows' && 3 || 1 }} -LE Base.Package
 
       - name: Preserve native failure diagnostics
         if: failure()

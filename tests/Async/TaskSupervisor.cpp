@@ -66,6 +66,34 @@ TEST_CASE("Supervisor recycles retired slots without retaining successful task s
     REQUIRE(resource.live == 0);
 }
 
+TEST_CASE("Supervisor retires rearmed children behind idle siblings without losing capacity", "[Async][Supervisor]")
+{
+    NGIN::Execution::CooperativeScheduler scheduler;
+    TaskContext                           context(scheduler);
+    TaskSupervisor<int>                   owner(context.GetEnvironment(), 5);
+    for (int i = 0; i < 3; ++i)
+    {
+        REQUIRE(owner.Transfer([](TaskContext& child) -> Task<void, int> {
+            co_await child.Delay(NGIN::Units::Seconds(60));
+            co_return;
+        }));
+    }
+    scheduler.RunUntilIdle();
+    for (int i = 0; i < 16; ++i)
+    {
+        REQUIRE(owner.Transfer([](TaskContext&) -> Task<void, int> { co_return; }));
+        REQUIRE(owner.Transfer([](TaskContext&) -> Task<void, int> { co_return; }));
+        scheduler.RunUntilIdle();
+        REQUIRE(owner.Pending() == 3);
+    }
+    owner.RequestStop();
+    scheduler.RunUntilIdle();
+    REQUIRE(owner.Pending() == 0);
+    auto report = owner.TryJoin();
+    REQUIRE(report);
+    CHECK(report->IsStopped());
+}
+
 TEST_CASE("Supervisor result handles survive slot reuse and owner destruction", "[Async][Supervisor][Lifetime]")
 {
     NGIN::Execution::CooperativeScheduler scheduler;

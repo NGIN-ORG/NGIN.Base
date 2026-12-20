@@ -10,10 +10,11 @@ namespace
     struct Resource final : std::pmr::memory_resource
     {
         std::atomic<unsigned> live {};
-        bool                  fail {};
+        std::atomic<unsigned> attempts {};
+        unsigned              failAt {};
         void*                 do_allocate(std::size_t bytes, std::size_t alignment) override
         {
-            if (fail)
+            if (++attempts == failAt)
                 throw std::bad_alloc();
             auto pointer = std::pmr::new_delete_resource()->allocate(bytes, alignment);
             ++live;
@@ -96,13 +97,19 @@ TEST_CASE("SyncWait releases root ownership allocated from the caller resource",
         REQUIRE(started);
         REQUIRE(resource.live.load() == 0);
     }
-    resource.fail = true;
-    bool started  = false;
-    auto rejected = SyncWait(context, Value(started));
-    REQUIRE(rejected.HasError());
-    REQUIRE(rejected.Error().Fault().native == static_cast<int>(NGIN::Execution::ScheduleError::ResourceExhausted));
-    REQUIRE_FALSE(started);
-    REQUIRE(resource.live.load() == 0);
+    const auto perRoot = resource.attempts.load() / 64;
+    REQUIRE(perRoot > 0);
+    for (unsigned index = 1; index <= perRoot; ++index)
+    {
+        CAPTURE(index);
+        resource.failAt = resource.attempts.load() + index;
+        bool started    = false;
+        auto rejected   = SyncWait(context, Value(started));
+        REQUIRE(rejected.HasError());
+        REQUIRE(rejected.Error().Fault().native == static_cast<int>(NGIN::Execution::ScheduleError::ResourceExhausted));
+        REQUIRE_FALSE(started);
+        REQUIRE(resource.live.load() == 0);
+    }
 }
 
 TEST_CASE("SyncWait retains move-only root errors and rejects canceled cold roots", "[Async][Root]")

@@ -2,6 +2,7 @@
 /// @brief Owning first-terminal competition with joined cleanup and retained errors.
 #pragma once
 
+#include <NGIN/Memory/detail/ContiguousAllocator.hpp>
 #include <NGIN/Async/FirstCompleted.hpp>
 #include <NGIN/Async/TaskScope.hpp>
 #include <array>
@@ -87,7 +88,7 @@ namespace NGIN::Async
                             state.cancellation[index].Cancel(StopReason::OwnerClosed);
             }
             std::atomic<std::size_t>                   winner {Count};
-            std::pmr::vector<LinkedCancellationSource> cancellation;
+            NGIN::Memory::detail::ResourceVector<LinkedCancellationSource> cancellation;
             std::array<Candidate, Count>               candidates;
         };
 

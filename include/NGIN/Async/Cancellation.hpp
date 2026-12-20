@@ -2,6 +2,7 @@
 /// @brief Cancellation tokens, registrations, sources, and linked cancellation ownership.
 #pragma once
 
+#include <NGIN/Memory/detail/ContiguousAllocator.hpp>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -251,7 +252,7 @@ namespace NGIN::Async
             std::atomic<unsigned>                               stop {0};
             NGIN::Sync::SpinLock                                lock {};
             std::pmr::memory_resource*                          resource;
-            std::pmr::vector<std::shared_ptr<CancellationNode>> registrations;
+            NGIN::Memory::detail::ResourceVector<std::shared_ptr<CancellationNode>> registrations;
 
             [[nodiscard]] bool TryRegister(const std::shared_ptr<CancellationNode>& node)
             {
@@ -286,7 +287,7 @@ namespace NGIN::Async
                     return;
                 }
 
-                std::pmr::vector<std::shared_ptr<CancellationNode>> local(resource);
+                NGIN::Memory::detail::ResourceVector<std::shared_ptr<CancellationNode>> local(resource);
                 {
                     NGIN::Sync::LockGuard guard(lock);
                     local.swap(registrations);
@@ -470,7 +471,7 @@ namespace NGIN::Async
             explicit LinkedCancellationState(std::pmr::memory_resource* resource)
                 : source(resource), registrations(resource) {}
             CancellationSource                 source;
-            std::pmr::vector<CancellationLink> registrations;
+            NGIN::Memory::detail::ResourceVector<CancellationLink> registrations;
 
             void Link(std::initializer_list<CancellationToken> tokens)
             {

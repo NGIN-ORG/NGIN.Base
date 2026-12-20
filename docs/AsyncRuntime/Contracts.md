@@ -146,7 +146,9 @@ Operation is move-only and singly consumes its result. `co_await operation` wait
 Completion; `TakeResult()` is the corresponding already-complete inspection path. A second consumption is
 InvalidTaskUsage. Dropping a handle only drops the result consumer. The scope retains execution state and
 still observes errors, requests stop, and joins the child. Read-only notification observation is separate
-from result consumption. The root used by SyncWait/RunTask uses this same ownership machinery. Ownerless
+from result consumption. The private single-child root used by SyncWait/RunTask uses this same ownership
+machinery. It consumes the operation result after retirement and needs no independent report. Public
+scopes, including the user scope passed by RunTask, retain their diagnostic storage. Ownerless
 Spawn/Detach APIs are removed when their consumers migrate; no permanent legacy owner path remains.
 
 `ScopeReport<E>` contains stable spawn-ordered errors and stopped information. Child error publication

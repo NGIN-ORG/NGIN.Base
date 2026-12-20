@@ -1,6 +1,7 @@
 /// @file ScopeReport.hpp
 /// @brief Stable error and stopped diagnostics retained after a scope joins.
 #pragma once
+#include <NGIN/Memory/detail/ContiguousAllocator.hpp>
 #include <NGIN/Async/Completion.hpp>
 #include <memory>
 #include <memory_resource>
@@ -15,7 +16,7 @@ namespace NGIN::Async
         struct ScopeReportStorage final
         {
             explicit ScopeReportStorage(std::pmr::memory_resource* resource) : errors(resource) {}
-            std::pmr::vector<AsyncError<E>>        errors;
+            NGIN::Memory::detail::ResourceVector<AsyncError<E>>        errors;
             std::optional<NGIN::Async::StopReason> stopped;
         };
     }// namespace detail

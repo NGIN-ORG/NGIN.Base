@@ -37,6 +37,20 @@ namespace
         return endpoint.value();
     }
 
+    // A completed connect or send does not guarantee immediate peer readiness.
+    template<typename Attempt>
+    auto WaitForPeer(Attempt attempt)
+    {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+        for (;;)
+        {
+            auto result = attempt();
+            if (result || result.error().code != NetErrorCode::WouldBlock || std::chrono::steady_clock::now() >= deadline)
+                return result;
+            std::this_thread::yield();
+        }
+    }
+
     template<typename Predicate>
     bool Pump(IO::Runtime& runtime, Execution::CooperativeScheduler& scheduler, Predicate complete)
     {
@@ -368,7 +382,7 @@ TEST_CASE("Net moved listeners and clients complete on the selected external exe
     auto                write = writeRoot.Spawn(std::move(writeTask)).value();
     const bool          sent  = Pump(runtime, scheduler, [&] { return write.IsCompleted(); });
     std::array<Byte, 8> outgoing {};
-    auto                serverRead    = server.TryReceive(outgoing);
+    auto                serverRead    = WaitForPeer([&] { return server.TryReceive(outgoing); });
     bool                onExternal    = false;
     bool                readSucceeded = false;
     auto                observe       = [&](Async::TaskContext& child) -> Async::Task<void, NetError> {
@@ -586,7 +600,7 @@ TEST_CASE("Net a pending TCP read permits a write on the same socket", "[Net][Ru
     TcpSocket client(runtime);
     REQUIRE(client.Open(AddressFamily::V4));
     REQUIRE(client.Connect(BoundEndpoint(listener.Handle())));
-    auto accepted = listener.TryAccept();
+    auto accepted = WaitForPeer([&] { return listener.TryAccept(); });
     REQUIRE(accepted);
     auto                      server = std::move(accepted).value();
     std::array<Byte, 4>       inbound {}, outbound {};
@@ -606,7 +620,7 @@ TEST_CASE("Net a pending TCP read permits a write on the same socket", "[Net][Ru
     auto       writing          = writingRoot.Spawn(std::move(writingTask)).value();
     const bool sent             = Pump(runtime, scheduler, [&] { return writing.IsCompleted(); });
     const bool readStillPending = !reading.IsCompleted();
-    auto       received         = server.TryReceive(outbound);
+    auto       received         = WaitForPeer([&] { return server.TryReceive(outbound); });
     auto       reply            = server.TrySend(payload);
     const bool read             = Pump(runtime, scheduler, [&] { return reading.IsCompleted(); });
     runtime.Shutdown();

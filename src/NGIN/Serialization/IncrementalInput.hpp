@@ -8,7 +8,7 @@
 
 namespace NGIN::Serialization::detail
 {
-    using BudgetString = std::basic_string<char, std::char_traits<char>, BudgetAllocator<char>>;
+    using BudgetString = std::basic_string<char, std::char_traits<char>, ContainerAllocator<char>>;
 
     // A token spanning chunks is copied once into retained storage. Complete tokens
     // are read directly from the caller's chunk. Scanning resumes where it stopped.

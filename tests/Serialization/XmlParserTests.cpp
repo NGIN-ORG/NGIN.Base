@@ -259,7 +259,12 @@ TEST_CASE("XML builder enforces single-parent child ownership",
     REQUIRE(firstParent);
     CHECK_FALSE(builder.Element("second", {}, children));
     CHECK_FALSE(builder.Finish(child.value()));
-    CHECK(builder.Finish(firstParent.value()));
+    // Destroy the transferred document before the builder. No scratch
+    // storage or allocator reference may remain attached to its budget.
+    REQUIRE(builder.Finish(firstParent.value()));
+    const auto reused = builder.Text("after finish");
+    REQUIRE_FALSE(reused);
+    CHECK(reused.error().code == XML::BuildErrorCode::AlreadyFinished);
 }
 
 TEST_CASE("XML stream writer validates structure and escapes profile content",

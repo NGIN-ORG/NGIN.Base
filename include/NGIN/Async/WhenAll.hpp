@@ -140,7 +140,10 @@ namespace NGIN::Async
             std::optional<AsyncFault>                     exception;
             try
             {
-                auto operations = std::tuple {Admit(scope, std::move(std::get<Indices>(tasks)), rejected)...};
+                // Sequence admission explicitly. A later rejection must leave
+                // precisely the earlier inputs owned and joined on every compiler.
+                std::tuple<std::expected<Operation<T, E>, NGIN::Execution::ScheduleError>...> operations;
+                ((std::get<Indices>(operations) = Admit(scope, std::move(std::get<Indices>(tasks)), rejected)), ...);
                 ((std::get<Indices>(operations)
                           ? CaptureValue<Indices>(co_await *std::get<Indices>(operations), values, failure)
                           : void()),
