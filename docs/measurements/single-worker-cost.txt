@@ -1,0 +1,24 @@
+0b00203 IORuntimeBenchmarks 0 397.806 32.6762 41.273 69.2749 69.7399
+Release IORuntimeBenchmarks 0 326.573 18.484 27.6873 43.7786 40.889
+Release IORuntimeBenchmarks 1 319.916 20.2255 28.2539 39.331 38.1169
+0b00203 IORuntimeBenchmarks 1 396.449 33.1856 42.2017 68.2074 67.6633
+0b00203 IORuntimeBenchmarks 2 398.026 32.83 41.4208 71.9329 67.894
+Release IORuntimeBenchmarks 2 310.875 16.6507 24.9304 37.9252 37.4143
+Release IORuntimeBenchmarks 3 326.055 16.6976 25.1889 37.2235 44.9601
+0b00203 IORuntimeBenchmarks 3 393.044 34.2467 40.54 70.1263 67.5447
+0b00203 IORuntimeBenchmarks 4 394.014 32.5133 41.675 67.5792 76.2677
+Release IORuntimeBenchmarks 4 318.61 18.8427 27.687 38.8275 41.9813
+median 0b00203 IORuntimeBenchmarks 396.449 32.83 41.4208 69.2749 67.894
+median Release IORuntimeBenchmarks 319.916 18.484 27.687 38.8275 40.889
+0b00203 IORuntimeNetworkBenchmarks 0 502.719 54.6433 52.1469
+Release IORuntimeNetworkBenchmarks 0 512.623 48.2847 48.7082
+Release IORuntimeNetworkBenchmarks 1 537.297 47.8886 53.4431
+0b00203 IORuntimeNetworkBenchmarks 1 497.627 53.1805 51.9649
+0b00203 IORuntimeNetworkBenchmarks 2 498.301 52.5501 52.7656
+Release IORuntimeNetworkBenchmarks 2 531.112 48.9337 49.4372
+Release IORuntimeNetworkBenchmarks 3 541.498 50.1376 52.251
+0b00203 IORuntimeNetworkBenchmarks 3 508.665 54.6601 55.0646
+0b00203 IORuntimeNetworkBenchmarks 4 510.825 55.5751 54.3562
+Release IORuntimeNetworkBenchmarks 4 555.051 51.196 55.8876
+median 0b00203 IORuntimeNetworkBenchmarks 502.719 54.6433 52.7656
+median Release IORuntimeNetworkBenchmarks 537.297 48.9337 52.251

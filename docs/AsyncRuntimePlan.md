@@ -411,10 +411,9 @@ Distinguish full-fixture allocations from per-operation allocations, ready from 
 fallback backends, and runtime from external executor delivery. Record unsupported/unavailable measurements
 as such. This plan makes no .NET performance claim.
 
-Run Linux verification locally using repository-defined workflows. The user will perform native Windows
-execution and testing in Windows; do not run Windows binaries, Wine, or emulation here. Supply Windows
-test/benchmark instructions and record the user's actual results when available. Native macOS behavior
-also remains unverified until tested on macOS. Linux success does not imply native platform validation.
+Run the repository workflows on Linux, Windows and macOS. Native CI runners qualify for all three.
+Record the source revisions, toolchain, test results, skips and benchmark artifacts for each host
+as specified in [R22](AsyncRuntime/Requirements.md#r22--verify-the-affected-surfaces-and-report-platform-limits).
 
 ## 9. Design references
 

@@ -1,5 +1,9 @@
 # I/O runtime implementation progress
 
+This historical progress log predates the [release audit](ReleaseReadiness.md).
+See [R22](AsyncRuntime/Requirements.md#r22--verify-the-affected-surfaces-and-report-platform-limits)
+for current native CI verification criteria.
+
 The full `IORuntimePlan.md` is **not complete**. This records the verified
 foundation and remaining work; `IORuntime.md` describes the current API.
 The latest checkpoint is [mixed-load fairness and file admission](#mixed-load-fairness-and-file-admission-checkpoint-2026-09-11).
@@ -67,8 +71,7 @@ The latest checkpoint is [mixed-load fairness and file admission](#mixed-load-fa
 This is an implementation checkpoint, not a completed cross-platform runtime.
 Windows networking and native files use per-operation registrations in the
 shared IOCP loop. Affected Windows test executables have cross-compiled and
-linked; Windows runtime behavior remains unverified here and will be tested
-by the user in a Windows environment. File admission is
+linked. Windows runtime behavior was unverified at this checkpoint. File admission is
 implemented and tested on Linux. Remaining backend and application-cleanup work
 is listed below.
 
@@ -115,11 +118,10 @@ Additional loop/timer verification on the same host:
    queue budget across handles and executors. Cold tasks retain state, and native
    handles retire with their last owner. Earlier Windows changes passed
    cross-compilation and test-executable linkage; the latest gate-budget changes
-   have Linux verification only. Windows execution remains assigned to the user.
+   have Linux verification only.
 2. Validate Windows native files/networking and macOS backends. The Windows
    socket driver uses the shared IOCP registration boundary; POSIX host waits
    now have a bounded descriptor snapshot, including the portable fallback.
-   Windows execution will be performed by the user.
 3. Finish task cleanup and cancellation auditing as the remaining backends are
    integrated. Tracked task and generator submissions now deliver discarded work
    through their existing reservations, including token-free TaskContext waits.
@@ -554,9 +556,8 @@ Verification (Linux/WSL2, GCC 15.2 and Windows x64 cross-compilation):
   passed all three execution modes, including in-flight shutdown.
 - Seven Windows test executables cross-compiled and linked against static
   components with LLVM-MinGW 20260908 /
-  Clang 23.1.1. No Windows test has run here. The user will perform Windows
-  execution in a Windows environment; no further execution/emulation attempts
-  are part of this workspace verification. Catch2 emits compiler-extension
+  Clang 23.1.1. This checkpoint covered cross-compilation only.
+  Catch2 emits compiler-extension
   warnings with this cross-compiler; these are not production runtime warnings.
 
 For native Windows verification, use the package's canonical tests preset from
@@ -611,8 +612,7 @@ Verification (Linux/WSL2, GCC 15.2):
   patterns passed.
 - Windows runtime-loop and public runtime test executables cross-compiled and
   linked with LLVM-MinGW. Only Catch2's known compiler-extension warnings were
-  emitted. No Windows execution was attempted in this checkpoint; native Windows
-  testing remains assigned to the user. macOS execution is still unverified.
+  emitted. Native Windows and macOS execution remained unverified at this checkpoint.
 - Reviewed source/header/test integration and diff whitespace. No commits,
   branches, or pushes were made; unrelated root documentation changes remain.
 
@@ -660,8 +660,7 @@ those broader completion criteria.
 Further work remains: mixed-load/timer lateness and allocation/overload memory
 measurements, long-timer cancellation, runtime-executor entry costs, resource
 and cleanup auditing, native platform validation, and performance tuning against
-all fixed thresholds. No Windows execution was attempted; the user owns native
-Windows testing. The full implementation goal remains active.
+all fixed thresholds. No Windows execution was attempted. The full implementation goal remains active.
 
 ## Immediate socket and completion wake checkpoint (2026-09-11)
 
@@ -703,7 +702,7 @@ The full goal remains active. Mixed-load/timer lateness, allocations and queued
 memory under overload, long-timer cancellation, concurrent TCP load, runtime-
 executor entry costs, file-gate admission across external executors, cleanup
 failure audits, and final performance acceptance remain. No Windows execution
-was attempted; native Windows testing remains assigned to the user. Native
+was attempted. Native
 macOS validation remains unverified.
 
 ## Allocation and overload checkpoint (2026-09-11)
@@ -741,7 +740,7 @@ Remaining work includes mixed-load timer lateness, file/external-executor alloca
 and overload coverage, concurrent producer and TCP load, the file-gate admission
 boundary across external executors, cleanup failure audits, original-baseline
 allocation comparisons, and the unresolved latency/cold-start limits. No Windows
-execution was attempted; native Windows testing remains assigned to the user.
+execution was attempted.
 Native macOS validation remains unverified, and the full goal remains active.
 
 
@@ -784,6 +783,5 @@ Native macOS validation remains unverified, and the full goal remains active.
 Remaining work includes concurrent TCP load, comparable runtime/external root
 entry costs, original-baseline allocation comparisons, concurrent-producer memory
 measurements, remaining cleanup failure audits, and the unresolved original file
-latency/cold-start limits. No Windows execution was attempted; Windows testing
-remains assigned to the user. Native macOS validation remains unverified. The
+latency/cold-start limits. No Windows execution was attempted. Native macOS validation remains unverified. The
 full goal remains active.

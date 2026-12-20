@@ -93,6 +93,13 @@ finish before the worker can service another source. `RunOne()` also services
 reserved/injected work and can help any worker's local queue, including a pool
 with only one worker.
 
+After draining a burst, a sole worker watches for a new notification for
+up to 16 µs before blocking. This can avoid a sleep and wake when the
+caller immediately submits another task. The worker checks the same
+generation when it parks, so a notification during the transition is
+observed. Newly started workers, multi-worker pools and timer threads
+do not spin. A parked worker has no periodic wakeup.
+
 Thread-pool destruction rejects new reservations and drains existing tickets on
 its workers. Workers recheck stop before invoking dequeued ordinary work, so a job left behind during
 the destructor's queue-clear pass is discarded and can publish its reserved cleanup. Outstanding tickets

@@ -18,6 +18,18 @@
 
 namespace
 {
+    NGIN::IO::Runtime::FileBackendPreference FileBackendUnderTest()
+    {
+        using Preference = NGIN::IO::Runtime::FileBackendPreference;
+#if defined(__linux__) || defined(_WIN32)
+        // Exercise fallback even if the host cannot open its native backend.
+        return GENERATE(Preference::Fallback, Preference::Native);
+#else
+        // The separate native-only case reports the unsupported backend.
+        return Preference::Fallback;
+#endif
+    }
+
     struct TemporaryFile
     {
         std::filesystem::path path = std::filesystem::temp_directory_path() /
@@ -137,8 +149,7 @@ TEST_CASE("Async file native ownership survives a cold read and retires with its
 {
     if (!std::filesystem::is_directory("/proc/self/fd"))
         SKIP("Descriptor lifetime observation requires procfs");
-    const auto                            preference       = GENERATE(NGIN::IO::Runtime::FileBackendPreference::Native,
-                                                                      NGIN::IO::Runtime::FileBackendPreference::Fallback);
+    const auto                            preference       = FileBackendUnderTest();
     const bool                            readAfterRelease = GENERATE(false, true);
     TemporaryFile                         temporary;
     NGIN::Execution::CooperativeScheduler scheduler;
@@ -155,7 +166,8 @@ TEST_CASE("Async file native ownership survives a cold read and retires with its
     auto opening = openingRoot.Spawn(std::move(openingTask)).value();
     REQUIRE(Pump(runtime, scheduler, [&] { return opening.IsCompleted(); }));
     REQUIRE(openingRoot.TryJoin());
-    if (runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
+    if (preference == NGIN::IO::Runtime::FileBackendPreference::Native &&
+        runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
         SKIP("Requested native file backend is unavailable");
     auto opened = opening.TakeResult();
     REQUIRE(opened);
@@ -229,8 +241,7 @@ TEST_CASE("Canceling after a file worker commits preserves the opened handle unt
 
 TEST_CASE("Async file position ordering and close drain work on native and fallback backends", "[IO][Runtime][Admission]")
 {
-    const auto    preference = GENERATE(NGIN::IO::Runtime::FileBackendPreference::Native,
-                                        NGIN::IO::Runtime::FileBackendPreference::Fallback);
+    const auto    preference = FileBackendUnderTest();
     TemporaryFile temporary;
     {
         std::ofstream(temporary.path, std::ios::binary | std::ios::trunc) << "abcdefg";
@@ -249,7 +260,8 @@ TEST_CASE("Async file position ordering and close drain work on native and fallb
     auto opening = openingRoot.Spawn(std::move(openingTask)).value();
     REQUIRE(Pump(runtime, scheduler, [&] { return opening.IsCompleted(); }));
     REQUIRE(openingRoot.TryJoin());
-    if (runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
+    if (preference == NGIN::IO::Runtime::FileBackendPreference::Native &&
+        runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
         SKIP("Requested native file backend is unavailable");
     auto releaseWorker = HoldFileWorker(runtime);
     auto opened = opening.TakeResult();
@@ -333,8 +345,7 @@ TEST_CASE("Async file position ordering and close drain work on native and fallb
 
 TEST_CASE("Async file explicit offsets and access modes are validated consistently", "[IO][Runtime][Admission]")
 {
-    const auto                            preference = GENERATE(NGIN::IO::Runtime::FileBackendPreference::Native,
-                                                                NGIN::IO::Runtime::FileBackendPreference::Fallback);
+    const auto                            preference = FileBackendUnderTest();
     const auto                            access     = GENERATE(NGIN::IO::FileAccess::Read, NGIN::IO::FileAccess::Append);
     TemporaryFile                         temporary;
     NGIN::Execution::CooperativeScheduler scheduler;
@@ -351,7 +362,8 @@ TEST_CASE("Async file explicit offsets and access modes are validated consistent
     auto opening = openingRoot.Spawn(std::move(openingTask)).value();
     REQUIRE(Pump(runtime, scheduler, [&] { return opening.IsCompleted(); }));
     REQUIRE(openingRoot.TryJoin());
-    if (runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
+    if (preference == NGIN::IO::Runtime::FileBackendPreference::Native &&
+        runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
         SKIP("Requested native file backend is unavailable");
     auto opened = opening.TakeResult();
     REQUIRE(opened);
@@ -403,8 +415,7 @@ TEST_CASE("Async file explicit offsets and access modes are validated consistent
 
 TEST_CASE("Canceling queued file close reopens admission without closing an active handle", "[IO][Runtime][Admission][Cancellation]")
 {
-    const auto                            preference = GENERATE(NGIN::IO::Runtime::FileBackendPreference::Native,
-                                                                NGIN::IO::Runtime::FileBackendPreference::Fallback);
+    const auto                            preference = FileBackendUnderTest();
     TemporaryFile                         temporary;
     NGIN::Execution::CooperativeScheduler scheduler;
     NGIN::IO::Runtime                     runtime({.files = {.backendPreference = preference}});
@@ -422,7 +433,8 @@ TEST_CASE("Canceling queued file close reopens admission without closing an acti
     auto opening = openingRoot.Spawn(std::move(openingTask)).value();
     REQUIRE(Pump(runtime, scheduler, [&] { return opening.IsCompleted(); }));
     REQUIRE(openingRoot.TryJoin());
-    if (runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
+    if (preference == NGIN::IO::Runtime::FileBackendPreference::Native &&
+        runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
         SKIP("Requested native file backend is unavailable");
     auto releaseWorker = HoldFileWorker(runtime);
     auto opened = opening.TakeResult();
@@ -473,8 +485,7 @@ TEST_CASE("Canceling queued file close reopens admission without closing an acti
 
 TEST_CASE("Runtime stop cancels queued file leases without admitting new backend work", "[IO][Runtime][Admission][Shutdown]")
 {
-    const auto                            preference = GENERATE(NGIN::IO::Runtime::FileBackendPreference::Native,
-                                                                NGIN::IO::Runtime::FileBackendPreference::Fallback);
+    const auto                            preference = FileBackendUnderTest();
     TemporaryFile                         temporary;
     NGIN::Execution::CooperativeScheduler scheduler;
     NGIN::IO::Runtime                     runtime({.files = {.backendPreference = preference}});
@@ -490,7 +501,8 @@ TEST_CASE("Runtime stop cancels queued file leases without admitting new backend
     auto opening = openingRoot.Spawn(std::move(openingTask)).value();
     REQUIRE(Pump(runtime, scheduler, [&] { return opening.IsCompleted(); }));
     REQUIRE(openingRoot.TryJoin());
-    if (runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
+    if (preference == NGIN::IO::Runtime::FileBackendPreference::Native &&
+        runtime.GetFileBackend() == NGIN::IO::Runtime::FileBackend::None)
         SKIP("Requested native file backend is unavailable");
     auto releaseWorker = HoldFileWorker(runtime);
     auto opened = opening.TakeResult();

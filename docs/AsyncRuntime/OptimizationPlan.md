@@ -405,8 +405,15 @@ analyzer scripts are under the generated `build/async-runtime-evidence/wake-hand
   deliver directly (cancellation after completion would then no longer produce
   Stopped), or accept the cost as documented.
 - **Cold-open.** Not yet attributed.
-- **Brief worker spinning before sleeping.** Likely to cut latency on hosts with
-  expensive wakes, at a CPU cost. This is a policy decision and has not been tried.
+
+### Single-worker handoff
+
+The [release audit](../ReleaseReadiness.md#single-worker-handoff) records a
+16 µs wait after a burst on a single-worker pool. Publications still update
+the generation. The worker checks it in short batches and uses the original
+value for its blocking wait. This retains notification-driven idle behavior.
+Measure total process CPU along with latency because the short active wait
+can cost extra CPU when requests arrive farther apart.
 
 ## Benchmark and correctness checkpoint after each implementation phase
 

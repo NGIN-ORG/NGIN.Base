@@ -402,9 +402,9 @@ runtime/external executor, cancellation modes, and full-fixture/per-operation co
 reduced counters alone or claim that all file regressions are solved by direct child transfer.
 
 Use repository-defined Linux tests and ASan/UBSan, followed by public-header, installed-consumer, portable-loop,
-and Hello.IO checks. The user runs native Windows tests in Windows; do not run Windows binaries or emulation
-locally. Record macOS as unverified until native evidence exists. No platform is considered verified from
-another platform's successful build/tests.
+and Hello.IO checks. Native Windows and macOS CI jobs provide platform verification when their results
+cover the candidate and the checks required by [R22](Requirements.md#r22--verify-the-affected-surfaces-and-report-platform-limits).
+Keep untested platforms marked unverified.
 
 ## References
 

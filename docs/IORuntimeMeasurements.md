@@ -522,5 +522,5 @@ external-executor versus runtime-executor entry workloads. Extend allocation and
 overload measurements to concurrent producer pressure and original-baseline
 comparisons. Audit remaining cleanup failure paths.
 Resolve sequential latency and cold-start regressions against the fixed thresholds,
-then repeat final comparisons. Native Windows execution remains assigned to the
-user; macOS validation is also outstanding.
+then repeat final comparisons. The [release audit](ReleaseReadiness.md)
+tracks subsequent native Windows and macOS CI results.

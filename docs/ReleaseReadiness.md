@@ -1,9 +1,70 @@
 # Release-readiness audit
 
-**Hold as of 2026-12-20.** The six Linux regression cases pass. The committed
-build passed all 47 matched latency and setup comparisons on WSL2. Sixteen
-historical limits remain unmet. Track native results by commit. The [August record](measurements/release-readiness-2026-08-05.md)
+**Hold as of 2026-12-20.** The six Linux regression cases pass. Windows
+and macOS now have native CI evidence. The Linux timing limits in R21
+still determine release readiness. Track results by commit. The [August record](measurements/release-readiness-2026-08-05.md)
 describes the previous seven-component package.
+
+## Single-worker handoff
+
+The [execution policy](Execution.md) lets a sole worker watch the wake
+generation for 16 µs after a burst. It never sets an idle timer. An
+isolated task can cost up to one additional wait window of CPU. The
+new regression alternates ordinary jobs and reserved completions, with
+eight longer idle intervals. All 180 focused Debug, ASan/UBSan and TSan
+cases passed in each configuration.
+
+In a WSL2 diagnostic, run each Release binary five times, alternating order
+against `0b00203`. Subtract process user plus system CPU before each run
+from the value after it using Python `resource.getrusage(RUSAGE_CHILDREN)`.
+The [samples](measurements/single-worker-cost.txt) give revision (`Release`
+is the new code), fixture, round, CPU ms, then the fixture's mean latencies
+in µs in output order. These figures are medians, separate from acceptance.
+
+| Measure | Previous | Single-worker wait |
+| --- | ---: | ---: |
+| IORuntime process CPU, ms | 396.449 | 319.916 |
+| Spawn/yield/join, µs | 32.830 | 18.484 |
+| Ready UDP, µs | 41.421 | 27.687 |
+| Native stat, µs | 69.275 | 38.828 |
+| Fallback stat, µs | 67.894 | 40.889 |
+| Network process CPU, ms | 502.719 | 537.297 |
+| Suspended receive, 8 sockets, µs | 54.643 | 48.934 |
+| Suspended receive, 1,024 sockets, µs | 52.766 | 52.251 |
+
+The sequential fixture used 19.3% less process CPU. The network fixture
+used 6.9% more CPU with little gain at 1,024 sockets. Multi-worker pools
+retain blocking waits. The four-tree comparison remains the release gate.
+
+## Native verification after the MSVC and supervisor fixes
+
+Base `0b00203b41420d47f38a987a8bd229d5ca529322` and workspace
+`a8a4d468e3110857517d691da1fd6dc8487b53cb` passed the
+[three Hello.IO and two measurement jobs](https://github.com/NGIN-ORG/NGIN/actions/runs/50691242254).
+The [correctness workflow](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50691201347)
+ran the native tests, shared consumers and export checks. The x64 MSVC
+run passed 1,027 cases including IOCP and all 13 previous failures.
+AppleClang on ARM64 passed 1,021 including kqueue, fibers and NEON.
+Both skipped five disabled TLS cases and AVX-512. macOS additionally
+skipped IOCP and five tests requesting native files. The follow-up runs
+the fallback sections independently of native file availability.
+
+| Native host and five-round artifact | Median cancellation | Median shutdown | Retained file bytes after teardown |
+| --- | ---: | ---: | --- |
+| [Windows](https://github.com/NGIN-ORG/NGIN/actions/runs/50691242254/artifacts/17392224127) | 37.6 µs | 135.1 µs | 0 in native and fallback |
+| [macOS](https://github.com/NGIN-ORG/NGIN/actions/runs/50691242254/artifacts/17393155888) | 25.875 µs | 87.75 µs | 0 in fallback, native unsupported |
+
+The [hosted Linux comparison](measurements/retirement-hosted.csv) and
+[raw artifact](https://github.com/NGIN-ORG/NGIN/actions/runs/50691242255/artifacts/17392163466)
+show 41/47 matched and 37/37 historical passes. Spawn/yield/join mean and
+p95, ready UDP mean, p95 and p99 and the 1,024-socket suspended receive
+p50 missed. Idle CPU fell 98.64–99.73%. Median cancellation took 166.842 µs
+and shutdown 55.644 µs. The [WSL2 comparison](measurements/retirement-runtime.csv)
+and [raw samples](measurements/retirement-samples.txt) record 46/47 matched
+and 19/37 historical passes. Mean spawn/yield/join took 33.8279 µs against
+a 33.8036 µs matched limit. The rebuilt original missed 16 historical limits.
+The local Debug run passed 1,064 cases with seven skips. All 162 focused
+checks passed separately under ASan/UBSan and TSan.
 
 ## Committed comparison and native verification
 
@@ -420,7 +481,7 @@ runs. Check the [workflow](../.github/workflows/correctness.yml) for Linux
 sanitizer, ISA, provider and replay commands.
 
 T01–T22 have local evidence. T24 documentation and consumer updates are in
-place pending T23. T25 requires the user's native Windows results and T26
-requires native macOS results. Keep T27 open until the same revision passes
+place pending T23. Native Windows and macOS CI evidence satisfies the platform
+requirements for T25 and T26 when all applicable checks pass. Keep T27 open until the same revision passes
 T23, the native and hosted checks, and the final [platform review](PlatformSupport.md).
 No release or publication decision follows from a successful Linux suite alone.

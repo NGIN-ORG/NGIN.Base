@@ -259,9 +259,9 @@ Use focused Async/Execution/IO/Net tests, controlled interleavings, bounded life
 verify public headers, installed consumers, the portable loop, and canonical Hello.IO modes using repository
 workflows. Do not treat sanitizer success as proof that races are absent.
 
-The user performs native Windows execution/tests in Windows. Do not execute Windows binaries, Wine, or emulation
-locally. Supply native Windows instructions and record actual results. macOS stays unverified until native tests
-run. Linux success must not be reported as validation of other native platforms.
+Native Windows and macOS CI runners can supply all required platform evidence. Record the runner,
+toolchain, tested revisions, commands, results and artifacts. Each platform requires actual native
+execution. Cross-compilation, emulation and successful tests on a different OS cannot establish it.
 
 Acceptance: evidence names the exact revision/configuration and passed, failed, skipped, and unverified checks.
 

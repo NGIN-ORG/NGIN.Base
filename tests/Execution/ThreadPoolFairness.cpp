@@ -1,9 +1,11 @@
 #include <NGIN/Execution/ThreadPoolScheduler.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <chrono>
 #include <future>
 #include <latch>
 #include <memory>
+#include <thread>
 
 namespace
 {
@@ -180,4 +182,28 @@ TEST_CASE("Thread pool timer registration removes queued work and preserves deta
     REQUIRE(detached);
     detached->Detach();
     REQUIRE(finished.wait_for(std::chrono::seconds(3)) == std::future_status::ready);
+}
+
+TEST_CASE("A single worker accepts bursts separated by blocking waits", "[Execution][ThreadPoolScheduler][Wake]")
+{
+    ThreadPoolScheduler scheduler(1);
+    for (unsigned i = 0; i < 128; ++i)
+    {
+        if (i % 16 == 0)
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        auto done     = std::make_shared<std::promise<void>>();
+        auto finished = done->get_future();
+        WorkItem work([done] { done->set_value(); });
+        if (i % 2 == 0)
+        {
+            REQUIRE(scheduler.Execute(std::move(work)));
+        }
+        else
+        {
+            auto completion = scheduler.ReserveCompletion(std::move(work));
+            REQUIRE(completion);
+            completion->Dispatch();
+        }
+        REQUIRE(finished.wait_for(std::chrono::seconds(3)) == std::future_status::ready);
+    }
 }

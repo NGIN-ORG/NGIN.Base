@@ -2,10 +2,10 @@
 
 Date: 2026-09-12
 
-Status: Stages 0–4 (T01–T21) and final Linux correctness/integration (T22) are complete locally. Final consumer/documentation, native-platform, and performance gates remain open.
+Status: T01–T22 are complete locally. Native Windows and macOS results are recorded per revision. T23 controls final acceptance.
 The [stabilization audit](../ReleaseReadiness.md) refreshes T22 and records
-the latest T23 comparison. T23–T27 remain open until all performance,
-consumer and native platform criteria have evidence for the same source.
+the T23 comparisons and native CI evidence. Close T23–T27 in dependency order
+using results for the same source.
 
 [Requirements.md](Requirements.md) defines acceptance; [Design.md](Design.md) defines the implementation model.
 [AsyncRuntimePlan.md](../AsyncRuntimePlan.md) is the original proposal snapshot. Track progress here.
@@ -497,11 +497,11 @@ clearly identified; final diff and affected checks contain no unrelated churn or
 
 Requirements: R18, R19, R22. Design: [D8](Design.md#d8--validation-strategy). Depends on: T22–T24.
 
-- [ ] Provide the user with repository-defined native Windows build/test/benchmark instructions for the exact
-  revision. Record the user's results for IOCP, cancellation/retirement, runtime modes, and relevant performance.
+- [ ] Run or obtain native Windows checks for the exact revision. Record IOCP, cancellation and retirement,
+  runtime modes, component packages, exported symbols and relevant performance.
 
-Done when: native results are attached and material failures resolved/rechecked. Do not run Windows binaries,
-Wine, or emulation locally. Until the user supplies results, this task remains awaiting native verification.
+Native Windows CI results satisfy this task once the evidence is attached and all material failures
+have been resolved and rechecked.
 
 ### T26 — Record native macOS verification
 
@@ -558,7 +558,7 @@ This table lists the primary delivery/check tasks. Additional requirement refere
 
 The [December 2026 Linux audit](../ReleaseReadiness.md) refreshes T22, records
 the T23 performance misses and documents the T24 consumer changes. It includes
-the native T25 and T26 handoff. T27 remains on hold.
+native T25 and T26 CI results. T27 remains on hold.
 
 Add one entry per completed task or verification checkpoint. Do not replace raw failing evidence with a later
 passing result; identify the fix and new revision so the comparison remains reproducible.

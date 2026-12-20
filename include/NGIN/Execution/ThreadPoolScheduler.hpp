@@ -4,6 +4,7 @@
 #pragma once
 
 #include "WorkItem.hpp"
+#include <NGIN/Defines.hpp>
 #include <NGIN/Execution/ScheduleResult.hpp>
 #include <NGIN/Execution/Thread.hpp>
 #include <NGIN/Execution/TimerRegistration.hpp>
@@ -587,6 +588,7 @@ namespace NGIN::Execution
             s_currentScheduler  = this;
             s_workerIndex       = index;
             size_t sourceCursor = 0;
+            bool   ranWork      = false;
 
             for (;;)
             {
@@ -596,14 +598,35 @@ namespace NGIN::Execution
                 }
 
                 if (TryRunOne(index, sourceCursor))
+                {
+                    ranWork = true;
                     continue;
+                }
 
                 const auto observedWakeGeneration = m_workWake.Load();
                 if (TryRunOne(index, sourceCursor))
+                {
+                    ranWork = true;
                     continue;
+                }
                 if (m_stop.load(std::memory_order_acquire) && m_completions.Outstanding() == 0)
                 {
                     break;
+                }
+                // A sole worker often gets the next request as soon as its caller
+                // resumes. Give that handoff one short window per burst. Keep the
+                // original generation across the transition to a blocking wait.
+                if (ranWork && m_workers.size() == 1)
+                {
+                    ranWork          = false;
+                    const auto start = NGIN::Time::MonotonicClock::Now().ToNanoseconds();
+                    do
+                    {
+                        for (unsigned i = 0; i < 16; ++i)
+                            NGIN_CPU_RELAX();
+                    } while (m_workWake.Load() == observedWakeGeneration && NGIN::Time::MonotonicClock::Now().ToNanoseconds() - start < 16'000);
+                    if (m_workWake.Load() != observedWakeGeneration)
+                        continue;
                 }
                 m_workWake.Wait(observedWakeGeneration);
             }
