@@ -558,7 +558,8 @@ This table lists the primary delivery/check tasks. Additional requirement refere
 
 The [December 2026 Linux audit](../ReleaseReadiness.md) refreshes T22, records
 the T23 performance misses and documents the T24 consumer changes. It includes
-native T25 and T26 CI results. T27 remains on hold.
+native T25 and T26 CI results. The [workspace acceptance record](https://github.com/NGIN-ORG/NGIN/blob/main/docs/plans/ngin-base-stabilization.md)
+identifies the pinned revision and its final workflow results. T27 remains on hold while a gate fails.
 
 Add one entry per completed task or verification checkpoint. Do not replace raw failing evidence with a later
 passing result; identify the fix and new revision so the comparison remains reproducible.

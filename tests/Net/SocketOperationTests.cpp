@@ -212,8 +212,9 @@ TEST_CASE("Net operation and registration saturation reject before sending and r
 
     auto first = firstRoot.Spawn(std::move(firstTask)).value();
     scheduler.RunUntilIdle();
+    const std::array<Byte, 1> rejectedPayload {Byte {18}};
     const std::array<Byte, 1> payload {Byte {19}};
-    auto                      rejectedTask = sender.SendToAsync(ctx, endpoint, payload);
+    auto                      rejectedTask = sender.SendToAsync(ctx, endpoint, rejectedPayload);
 
     NGIN::Async::TaskSupervisor<typename decltype(rejectedTask)::ErrorType> rejectedRoot(ctx.GetEnvironment(), 1);
 
@@ -252,7 +253,9 @@ TEST_CASE("Net operation and registration saturation reject before sending and r
     REQUIRE(sent);
     REQUIRE(recoveredRoot.TryJoin());
     REQUIRE(recovered.TakeResult().Succeeded());
-    auto received = receiver.TryReceiveFrom(buffer);
+    // Send completion precedes peer readiness on some loopback stacks.
+    // A delayed rejected datagram must never count as the recovered send.
+    auto received = WaitForPeer([&] { return receiver.TryReceiveFrom(buffer); });
     REQUIRE(received);
     REQUIRE(received->bytesReceived == 1);
     REQUIRE(buffer[0] == payload[0]);

@@ -5,6 +5,48 @@ and macOS now have native CI evidence. The Linux timing limits in R21
 still determine release readiness. Track results by commit. The [August record](measurements/release-readiness-2026-08-05.md)
 describes the previous seven-component package.
 
+## Single-worker acceptance and UDP test correction
+
+Base `85a11d00ad2fbc6f6419e7bb9db4eb94b845ce72`, workspace
+`b9ca52a7e40aab819ac3c2dae9d0a3714a3f26c7`, ran the same comparison
+with `0b00203` as the previous control. On WSL2, 85 timing and three
+allocation processes completed. The [comparison](measurements/single-worker-runtime.csv)
+and [raw samples](measurements/single-worker-samples.txt) record 46/47
+matched and 32/37 historical passes. The rebuilt original missed 18 of
+the historical limits, including four of the candidate's five misses.
+
+| Remaining WSL2 miss, µs | Rebuilt original | Candidate | Historical limit |
+| --- | ---: | ---: | ---: |
+| Auto file startup | 719.610 | 763.615 | 560.546 |
+| Native cold open | 319.081 | 575.756 | 469.325 |
+| Fallback read p95 | 115.078 | 95.853 | 87.840 |
+| Fallback read p99 | 144.395 | 133.856 | 130.100 |
+| Fallback write p95 | 123.241 | 95.647 | 91.171 |
+
+The only matched miss was native cold open, with a 478.622 µs limit.
+The [15 diagnostic runs](measurements/single-worker-cold.txt) of
+`IORuntimeFileBenchmarks --cold-breakdown` ranged from 238.509 to
+1,306.180 µs, median 334.678 µs. The first open accounts for most
+of the range. Neither these diagnostics nor separately traced processes
+replace the five acceptance runs.
+
+Idle CPU fell 98.66–99.85%. Median cancellation took 241.480 µs and
+shutdown 90.706 µs. Ready cases allocated zero bytes. Depths 1/8/64
+retained zero submissions, two reservations and three deliveries.
+Both backend allocation fixtures drained to zero after 5,120 operations.
+
+[AppleClang job 156425071439](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50693237235/job/156425071439)
+failed the UDP saturation test at the single nonblocking receive after a
+successful send. The follow-up gives only that receive up to three seconds
+to become readable, retrying WouldBlock alone. Different payloads ensure
+a delayed rejected packet cannot satisfy the recovery assertion. The
+immediate check for rejected traffic remains. Local GCC Debug passed
+1,065 cases with seven platform/provider skips. This test and the
+single-worker wake test each passed 100 consecutive runs. All 21 native
+file and socket operation tests passed under ASan/UBSan and TSan separately.
+The [workspace acceptance record](https://github.com/NGIN-ORG/NGIN/blob/main/docs/plans/ngin-base-stabilization.md)
+tracks the final gitlink, native reruns and decision for the pinned revision.
+
 ## Single-worker handoff
 
 The [execution policy](Execution.md) lets a sole worker watch the wake
