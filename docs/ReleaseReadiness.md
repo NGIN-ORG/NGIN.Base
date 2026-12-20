@@ -8,6 +8,17 @@ describes the previous seven-component package.
 
 ## Runner and platform follow-up
 
+[Hosted run 50687035477](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50687035477)
+tested `09f65f8a883760cc0c25883366a2638a6ede42af`. Linux ARM64 and the Windows
+static and shared install suites passed. [Workspace run 50687058580](https://github.com/NGIN-ORG/NGIN/actions/runs/50687058580)
+passed Hello.IO on Linux and Windows. AppleClang exposed three additional
+include problems. Include the CommonCrypto error declarations and the CLI's
+algorithm declarations directly. On libc++ without C++23 stack traces, disabled
+capture now yields an empty range. GCC passed both exception tests with capture
+on and off. Clang 20 with libc++ compiled and ran the disabled getter and
+correctly rejected capture at configure time. The CLI passed all 66 local tests.
+The native suite now reports any individual test that exceeds 90 seconds.
+
 [Hosted run 50686069852](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50686069852)
 tested Base `ce18418713fee212e5b6d0dd9da2934b1d71a2bb`. The workspace adopted
 that source in `46ea56059a321870b33c0e280c820b96b3f07809`. Linux GCC and Clang,

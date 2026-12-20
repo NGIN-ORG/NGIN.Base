@@ -1,7 +1,10 @@
 #pragma once
 
+#include <array>
 #include <exception>
+#if __has_include(<stacktrace>)
 #include <stacktrace>
+#endif
 #include <stdexcept>
 
 #include <NGIN/Text/String.hpp>
@@ -22,6 +25,16 @@ namespace NGIN::Exceptions
     /// increase exception-construction cost.
     class Exception : public std::runtime_error
     {
+#if defined(__cpp_lib_stacktrace)
+        using Stacktrace = std::stacktrace;
+#elif NGIN_BASE_CAPTURE_EXCEPTION_STACKTRACE
+#error "NGIN_BASE_CAPTURE_EXCEPTION_STACKTRACE requires C++23 std::stacktrace"
+#else
+        // Some C++23 libraries provide no stacktrace header. The disabled
+        // configuration still exposes an empty range without storing frames.
+        using Stacktrace = std::array<const void*, 0>;
+#endif
+
     public:
         /// @brief Constructs an exception with an empty message.
         Exception()
@@ -51,11 +64,11 @@ namespace NGIN::Exceptions
         /// @brief Returns the stacktrace of the exception.
         /// @details Returns the construction-site trace when
         ///          `NGIN_BASE_CAPTURE_EXCEPTION_STACKTRACE` is enabled, otherwise an empty trace.
-        /// @return A `std::stacktrace` reference containing the stacktrace of the exception.
-        [[nodiscard]] const std::stacktrace& GetStacktrace() const noexcept { return m_stacktrace; }
+        /// @return A borrowed std::stacktrace when available, otherwise an empty range.
+        [[nodiscard]] const Stacktrace& GetStacktrace() const noexcept { return m_stacktrace; }
 
     private:
-        [[nodiscard]] static std::stacktrace CaptureStacktrace()
+        [[nodiscard]] static Stacktrace CaptureStacktrace()
         {
 #if NGIN_BASE_CAPTURE_EXCEPTION_STACKTRACE
             return std::stacktrace::current();
@@ -64,6 +77,6 @@ namespace NGIN::Exceptions
 #endif
         }
 
-        std::stacktrace m_stacktrace;///< Eager construction-site trace, or empty when capture is disabled.
+        Stacktrace m_stacktrace;///< Eager construction-site trace, or empty when capture is disabled.
     };
 }// namespace NGIN::Exceptions

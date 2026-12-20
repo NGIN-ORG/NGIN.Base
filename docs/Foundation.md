@@ -30,4 +30,8 @@ All public contract headers compile independently in
 `Exception` stores its stack trace at construction time when
 `NGIN_BASE_CAPTURE_EXCEPTION_STACKTRACE=ON`. The option defaults to `OFF`
 because stack-trace capture may allocate and increase exception-construction
-latency; with capture disabled, `GetStacktrace()` returns an empty trace.
+latency. With capture disabled, `GetStacktrace()` returns an empty range.
+The borrowed result is a `std::stacktrace` where available. On standard libraries
+without stacktrace support it is an empty array of frame addresses. Enabling
+capture requires a linkable C++23 stacktrace implementation and fails configuration
+if the toolchain cannot supply it.

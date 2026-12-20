@@ -174,6 +174,27 @@ function(ngin_base_link_platform_libraries)
     endif()
   endif()
 
+  if(NGIN_BASE_CAPTURE_EXCEPTION_STACKTRACE)
+    # Exception constructors are inline, so the consuming binary also needs
+    # the standard library's stacktrace support when it is a separate archive.
+    include(CMakePushCheckState)
+    cmake_push_check_state(RESET)
+    set(_ngin_stacktrace_probe
+      "#include <stacktrace>
+       int main() { return std::stacktrace::current().empty(); }")
+    check_cxx_source_compiles("${_ngin_stacktrace_probe}" NGIN_BASE_STACKTRACE_LINKS)
+    if(NOT NGIN_BASE_STACKTRACE_LINKS)
+      set(CMAKE_REQUIRED_LIBRARIES stdc++exp)
+      check_cxx_source_compiles("${_ngin_stacktrace_probe}" NGIN_BASE_STACKTRACE_LINKS_WITH_STDCXXEXP)
+      if(NOT NGIN_BASE_STACKTRACE_LINKS_WITH_STDCXXEXP)
+        message(FATAL_ERROR "NGIN_BASE_CAPTURE_EXCEPTION_STACKTRACE requires a working C++23 std::stacktrace")
+      endif()
+      ngin_base_link_if_target(NGIN.Base.Foundation.Static PUBLIC stdc++exp)
+      ngin_base_link_if_target(NGIN.Base.Foundation.Shared PUBLIC stdc++exp)
+    endif()
+    cmake_pop_check_state()
+  endif()
+
   set(_ngin_need_atomic FALSE)
   if(UNIX AND NOT APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     if(CMAKE_CROSSCOMPILING)

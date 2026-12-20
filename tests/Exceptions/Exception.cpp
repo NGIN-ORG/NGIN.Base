@@ -16,6 +16,7 @@ namespace NGIN::Exceptions
         CHECK_NOTHROW(exception.GetStacktrace());
 #if !NGIN_BASE_CAPTURE_EXCEPTION_STACKTRACE
         CHECK(exception.GetStacktrace().empty());
+        CHECK(exception.GetStacktrace().begin() == exception.GetStacktrace().end());
 #endif
     }
 
