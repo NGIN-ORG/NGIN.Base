@@ -76,8 +76,9 @@ The loop rotates submissions, completions, timers, readiness, and shutdown work
 across batches. A long callback still occupies its thread; move CPU-heavy or
 blocking application work to an external executor.
 
-`RuntimeRunner` explicitly owns one Run thread. Its constructor waits until
-ownership is established and reports conflicts synchronously. Its destructor
+`RuntimeRunner` owns one Run thread. Construction assigns that thread as the
+fixed owner before returning and reports conflicts synchronously. Submissions
+and shutdown can start immediately, including before the first callback. Its destructor
 requests shutdown and joins. The runtime must outlive the runner. Call
 `runner.Shutdown()` explicitly when an event-loop failure must be reported to
 the controlling thread; destruction terminates on an unhandled driver failure.

@@ -4,6 +4,7 @@
 #include <NGIN/Async/AsyncConfig.hpp>
 #include <NGIN/Execution/Config.hpp>
 #include <NGIN/Execution/Fiber.hpp>
+#include <array>
 #include <atomic>
 #include <catch2/catch_test_macros.hpp>
 #include <exception>
@@ -237,13 +238,16 @@ TEST_CASE("Fiber CUSTOM_ASM preserves fpcr across Yield/Resume", "[Execution][Fi
     const auto fpcrCaller   = fpcrOriginal ^ (1ull << 24);// toggle FZ (flush-to-zero)
     writeFpcr(fpcrCaller);
 
-    std::uint64_t fpcrFiberAfterYield = 0;
+    // A zero FPCR is valid when the caller initially uses the default mode.
+    std::uint64_t fpcrFiberBeforeYield = fpcrOriginal;
+    std::uint64_t fpcrFiberAfterYield  = fpcrCaller;
 
     Fiber fiber(FiberOptions {.stackSize = 64 * 1024});
     fiber.Assign([&] {
         const auto fpcrBefore = readFpcr();
         const auto fpcrFiber  = fpcrBefore ^ (1ull << 24);
         writeFpcr(fpcrFiber);
+        fpcrFiberBeforeYield = readFpcr();
 
         Fiber::YieldNow();
 
@@ -254,10 +258,41 @@ TEST_CASE("Fiber CUSTOM_ASM preserves fpcr across Yield/Resume", "[Execution][Fi
     CHECK(readFpcr() == fpcrCaller);
 
     CHECK(fiber.Resume() == FiberResumeResult::Completed);
-    CHECK(fpcrFiberAfterYield != 0u);
-    CHECK(fpcrFiberAfterYield != fpcrCaller);
+    CHECK(fpcrFiberBeforeYield == fpcrOriginal);
+    CHECK(fpcrFiberAfterYield == fpcrFiberBeforeYield);
+    CHECK(readFpcr() == fpcrCaller);
 
     writeFpcr(fpcrOriginal);
+}
+
+TEST_CASE("Fiber CUSTOM_ASM preserves AAPCS64 floating-point registers across interleaved yields", "[Execution][Fiber]")
+{
+    using Registers = std::array<std::uint64_t, 8>;
+    const Registers firstValues {1, 2, 3, 4, 5, 6, 7, 8};
+    const Registers secondValues {11, 12, 13, 14, 15, 16, 17, 18};
+    Registers       firstResult {}, secondResult {};
+
+    auto suspend = [](const Registers& input, Registers& output) {
+        asm volatile("ldp d8,  d9,  [%0, #0]\n"
+                     "ldp d10, d11, [%0, #16]\n"
+                     "ldp d12, d13, [%0, #32]\n"
+                     "ldp d14, d15, [%0, #48]"
+                     : : "r"(input.data()) : "memory", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15");
+        Fiber::YieldNow();
+        asm volatile("stp d8,  d9,  [%0, #0]\n"
+                     "stp d10, d11, [%0, #16]\n"
+                     "stp d12, d13, [%0, #32]\n"
+                     "stp d14, d15, [%0, #48]"
+                     : : "r"(output.data()) : "memory");
+    };
+    Fiber first([&] { suspend(firstValues, firstResult); }, 64 * 1024);
+    Fiber second([&] { suspend(secondValues, secondResult); }, 64 * 1024);
+    REQUIRE(first.Resume() == FiberResumeResult::Yielded);
+    REQUIRE(second.Resume() == FiberResumeResult::Yielded);
+    REQUIRE(first.Resume() == FiberResumeResult::Completed);
+    REQUIRE(second.Resume() == FiberResumeResult::Completed);
+    CHECK(firstResult == firstValues);
+    CHECK(secondResult == secondValues);
 }
 #endif
 

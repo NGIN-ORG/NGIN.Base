@@ -66,6 +66,23 @@ TEST_CASE("Runtime runner establishes ownership before construction returns", "[
     REQUIRE(runtime.IsStopped());
 }
 
+TEST_CASE("Runtime runner commits ownership before immediate shutdown", "[IO][Runtime][Ownership]")
+{
+    for (int attempt = 0; attempt < 64; ++attempt)
+    {
+        NGIN::IO::Runtime runtime;
+        std::thread::id   executed;
+        REQUIRE(runtime.GetExecutor().Execute([&] { executed = std::this_thread::get_id(); }));
+        NGIN::IO::RuntimeRunner runner(runtime);
+        REQUIRE_THROWS_AS(NGIN::IO::RuntimeRunner {runtime}, std::logic_error);
+        runtime.Shutdown();
+        runner.Shutdown();
+        REQUIRE(runtime.IsStopped());
+        REQUIRE(executed != std::thread::id {});
+        REQUIRE(executed != std::this_thread::get_id());
+    }
+}
+
 TEST_CASE("Runtime runner cannot take over a manually driven runtime", "[IO][Runtime][Ownership]")
 {
     NGIN::IO::Runtime runtime;

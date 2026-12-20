@@ -69,5 +69,7 @@ ucontext and Windows uses Windows fibers.
 - Component-specific import/export macros define the Windows DLL ABI; automatic
   symbol export is not used.
 - The install matrix requests static and shared linkage on Windows and Linux,
-  plus combined linkage on Linux. [Release evidence](ReleaseReadiness.md)
-  distinguishes verified runs from configured jobs.
+  plus combined linkage on Linux and shared linkage on macOS. [Release evidence](ReleaseReadiness.md)
+  distinguishes verified runs from configured jobs. Linux shared components
+  locate sibling libraries relative to `$ORIGIN`. Darwin uses `@loader_path`.
+  Keep the component libraries together when relocating an installed package.

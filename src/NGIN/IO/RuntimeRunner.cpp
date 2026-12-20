@@ -1,9 +1,9 @@
 #include <NGIN/IO/RuntimeRunner.hpp>
 
 #include "RuntimeBackend.hpp"
+#include "RuntimeLoop.hpp"
 
 #include <exception>
-#include <future>
 #include <stdexcept>
 #include <thread>
 
@@ -11,38 +11,12 @@ namespace NGIN::IO
 {
     struct RuntimeRunner::Impl
     {
-        explicit Impl(Runtime& borrowed) : runtime(borrowed)
-        {
-            auto ready   = std::make_shared<std::promise<void>>();
-            auto started = ready->get_future();
-            thread       = std::thread([this, ready] {
-                bool entered = false;
-                try
-                {
-                    detail::RuntimeAccess::Run(runtime, NGIN::Execution::WorkItem([&entered, ready] {
-                                                   entered = true;
-                                                   ready->set_value();
-                                               }));
-                } catch (...)
-                {
-                    failure = std::current_exception();
-                    if (!entered)
-                        ready->set_exception(failure);
-                }
-            });
-            try
-            {
-                started.get();
-            } catch (...)
-            {
-                thread.join();
-                throw;
-            }
-        }
+        explicit Impl(Runtime& borrowed)
+            : runtime(borrowed), thread(detail::RuntimeAccess::Loop(runtime).StartRunner(failure)) {}
 
         Runtime&           runtime;
-        std::thread        thread;
         std::exception_ptr failure;
+        std::thread        thread;
     };
 
     RuntimeRunner::RuntimeRunner(Runtime& runtime) : m_impl(std::make_unique<Impl>(runtime)) {}

@@ -1,14 +1,67 @@
 # Release-readiness audit
 
-**Hold as of 2026-12-20.** Linux regression checks pass for all six original
-failures. Three cold-start comparisons exceed the matched limits. Windows,
-macOS and the AVX-512 sanitizer case still need a native run. The
-[August record](measurements/release-readiness-2026-08-05.md) describes the
-previous seven-component package.
+**Hold as of 2026-12-20.** The six Linux regression cases pass. The runner
+follow-up passed 46 of 47 matched latency and setup comparisons. Fallback
+cold open and historical performance limits remain open. Track native results
+by commit. The [August record](measurements/release-readiness-2026-08-05.md)
+describes the previous seven-component package.
 
-## Candidate and evidence
+## Runner and platform follow-up
 
-This is a working-tree candidate based on Base
+[Hosted run 50686069852](https://github.com/NGIN-ORG/NGIN.Base/actions/runs/50686069852)
+tested Base `ce18418713fee212e5b6d0dd9da2934b1d71a2bb`. The workspace adopted
+that source in `46ea56059a321870b33c0e280c820b96b3f07809`. Linux GCC and Clang,
+the scalar/SSE2/AVX2 matrix, corpus replay and both static install jobs passed.
+Linux GCC executed the AVX-512 kernel. The expanded matrix found additional
+issues that require a fresh run.
+
+- AppleClang reached the certificate store after the earlier fiber fixes.
+  The checked Core Foundation handle now converts explicitly to the Security
+  API's non-const opaque type before the read-only copy.
+- MSVC rejected thread-local DLL data in WorkBudget and DispatchBudget.
+  Export the operations and keep the accounting variables in Execution.
+- Isolated Linux shared consumers could load direct dependencies but failed
+  to locate indirect siblings. Each installed component now adds its own
+  relative search path. The matrix checks the endpoint and reclaimer exports.
+- Linux ARM64 rejected zero as a saved FPCR value. Zero is a valid default.
+  Compare the exact control values before and after the switch. Also preserve
+  d8 through d15 and interleave two fibers with different register values.
+  Both ARM64 translation units cross-compiled locally. Native execution is
+  required to verify the switch.
+
+The runtime now claims the new driver's thread ID under the loop ownership
+lock. This removes the promise allocation and caller wait for the first time
+slice. A failed launch leaves the original state unchanged. A competing driver
+is rejected synchronously. An immediate shutdown waits for the committed
+driver. All 64 selected runner and loop tests passed, including repeated
+immediate shutdown with queued work and a competing runner.
+
+The [five-process comparison](measurements/runner-runtime.csv) used the same
+historical controls, the `ce18418` runtime and the runner change. Three I/O
+fixtures rotated across all four trees, async across three, and mixed across
+the last two. The [raw evidence](measurements/runner-samples.txt) contains
+85 timing processes, three separate allocation runs and 18 startup diagnostic
+runs. All exited successfully. These binaries predate the separate platform
+fixes. The candidate column identifies the runner experiment.
+
+| Measure in µs | Matched original | Before runner change | After | After range |
+| --- | ---: | ---: | ---: | ---: |
+| Network startup | 329.925 | 261.639 | 307.322 | 195.079–418.056 |
+| Native startup through first open | 360.680 | 708.309 | 504.207 | 284.060–1,139.950 |
+| Eight-socket setup | 317.314 | 368.663 | 318.779 | 223.541–1,397.320 |
+| Fallback startup through first open | 174.970 | 280.412 | 282.247 | 142.956–332.970 |
+
+The separate nine-pair diagnostic reduced median runner construction from
+63.985 to 33.637 µs for native files and 62.122 to 33.228 µs for fallback.
+All matched warm limits passed. The fallback cold result exceeded its
+262.455 µs limit. Only 19 of 37 historical comparisons passed. Median single
+cancellation and idle shutdown took 197.155 and 113.707 µs. Network idle CPU
+fell by at least 99%. The next measurement must isolate first-worker startup
+and initial dispatch. Retain the wide ranges and the earlier missed gates.
+
+## Original stabilization candidate and evidence
+
+The first stabilization run used a working tree based on Base
 `3f184f00d21764578b420a3f51caf4a1d103b87e` and workspace
 `5919e647312f2137462b0ff533704b6e6c67aa9c`. The Base source digest is
 `8181750fcdb024ae6eb0b14935124085bb0379e9dbf312fe4bf015e97694bf95`.
@@ -91,7 +144,7 @@ The Reflection example used a fresh multi-profile package lock.
 passed Linux GCC, Linux Clang, TSan and installed consumers on the previous
 source. The [updated workflow](../.github/workflows/correctness.yml) defines
 native, sanitizer, installed-consumer, scan-fallback, parser-corpus and
-provider jobs. Hosted execution of these changes is outstanding.
+provider jobs. The runner follow-up above records the first hosted results.
 
 - The sanitizer log implicated `ArrayStorage<unsigned char, 64>` at
   `BackendTraits.hpp:45` in the AVX-512 path of two runtime scan tests.

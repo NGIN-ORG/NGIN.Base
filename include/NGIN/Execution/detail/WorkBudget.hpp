@@ -7,18 +7,20 @@ namespace NGIN::Execution::detail
 {
     /// Internal, thread-bound accounting shared by nested dispatch and coroutine transfer.
     /// This counts cooperative work; it cannot preempt arbitrary callback instructions.
-    class NGIN_EXECUTION_API WorkBudget final
+    // Export only the out-of-line operations. Thread-local accounting belongs
+    // to the Execution binary and cannot be imported as Windows DLL data.
+    class WorkBudget final
     {
     public:
-        explicit WorkBudget(std::size_t allowance) noexcept;
-        ~WorkBudget();
+        explicit NGIN_EXECUTION_API WorkBudget(std::size_t allowance) noexcept;
+        NGIN_EXECUTION_API ~WorkBudget();
         WorkBudget(const WorkBudget&)            = delete;
         WorkBudget& operator=(const WorkBudget&) = delete;
 
         /// Charges every enclosing budget, or leaves all unchanged when one is exhausted.
-        [[nodiscard]] static bool TryConsume() noexcept;
+        [[nodiscard]] static NGIN_EXECUTION_API bool TryConsume() noexcept;
         /// Returns a charge when a selected source had no work to invoke.
-        static void RefundUnused() noexcept;
+        static NGIN_EXECUTION_API void RefundUnused() noexcept;
 
     private:
         std::size_t                     m_remaining;
@@ -26,11 +28,11 @@ namespace NGIN::Execution::detail
         static thread_local WorkBudget* s_current;
     };
     /// Bounds reentrant callback dispatch and charges an enclosing work budget once.
-    class NGIN_EXECUTION_API DispatchBudget final
+    class DispatchBudget final
     {
     public:
-        DispatchBudget() noexcept;
-        ~DispatchBudget();
+        NGIN_EXECUTION_API DispatchBudget() noexcept;
+        NGIN_EXECUTION_API ~DispatchBudget();
         DispatchBudget(const DispatchBudget&)               = delete;
         DispatchBudget&    operator=(const DispatchBudget&) = delete;
         [[nodiscard]] bool Entered() const noexcept { return m_entered; }

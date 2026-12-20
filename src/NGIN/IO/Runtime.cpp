@@ -156,8 +156,4 @@ namespace NGIN::IO
     {
         return runtime.m_impl->loop.ReserveOperation(std::move(completion));
     }
-    void detail::RuntimeAccess::Run(Runtime& runtime, NGIN::Execution::WorkItem entered)
-    {
-        runtime.m_impl->loop.Run(std::move(entered));
-    }
 }// namespace NGIN::IO

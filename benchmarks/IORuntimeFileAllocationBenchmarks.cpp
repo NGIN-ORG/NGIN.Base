@@ -1,3 +1,4 @@
+#include "IORuntimeFileBackends.hpp"
 #include "AllocationInstrumentation.hpp"
 #include "../src/NGIN/IO/FileSystemDriver.hpp"
 
@@ -237,7 +238,7 @@ int main()
         TemporaryFile temporary;
         temporary.Prepare();
         const IO::Path path(temporary.path.string());
-        for (auto preference: {IO::Runtime::FileBackendPreference::Native, IO::Runtime::FileBackendPreference::Fallback})
+        for (auto preference: NGIN::Benchmarks::FileBackendPreferences())
         {
             RunFixture(path, preference);
             Allocation::ResetPeak();

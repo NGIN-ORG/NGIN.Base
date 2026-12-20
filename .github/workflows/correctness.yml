@@ -53,7 +53,7 @@ jobs:
           uname -a
           if command -v lscpu > /dev/null; then lscpu; fi
           cmake --preset tests 2>&1 | tee configure.log
-          cmake --build --preset tests-debug 2>&1 | tee build.log
+          cmake --build --preset tests-debug -- -k 0 2>&1 | tee build.log
       - name: Test
         run: ctest --test-dir build/tests -C Debug --output-on-failure -LE Base.Package
 
@@ -106,6 +106,9 @@ jobs:
         exclude:
           - os: windows-latest
             linkage: combined
+        include:
+          - os: macos-latest
+            linkage: shared
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -118,6 +121,19 @@ jobs:
           -DNGIN_BASE_BUILD_SHARED=${{ matrix.linkage != 'static' && 'ON' || 'OFF' }}
       - name: Test component packages
         run: ctest --test-dir build/tests -C Debug --output-on-failure --no-tests=error -L Base.Package
+
+      - name: Check installed component exports
+        if: matrix.linkage == 'shared'
+        shell: bash
+        run: |
+          cd build/tests/package-consumer-matrix/Complete/install
+          case "$RUNNER_OS" in
+            Windows) MSYS_NO_PATHCONV=1 dumpbin /exports bin/NGINBase*.dll > exports.txt ;;
+            macOS) nm -gU lib/libNGINBase*.dylib > exports.txt ;;
+            Linux) nm -D --defined-only lib/libNGINBase*.so > exports.txt ;;
+          esac
+          grep -F 'LocalEndpoint' exports.txt
+          grep -F 'EpochReclaimer' exports.txt
 
   scan-fallbacks:
     runs-on: ubuntu-latest

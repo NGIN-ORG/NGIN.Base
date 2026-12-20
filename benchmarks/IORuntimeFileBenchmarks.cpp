@@ -1,3 +1,4 @@
+#include "IORuntimeFileBackends.hpp"
 #include <NGIN/Async/Task.hpp>
 #include <NGIN/Execution/ThreadPoolScheduler.hpp>
 #include <NGIN/IO/LocalFileSystem.hpp>
@@ -73,7 +74,7 @@ int main(int argc, char** argv)
         std::vector<double>                  samples;
         samples.reserve(iterations);
         using Runtime = NGIN::IO::Runtime;
-        for (auto preference: {Runtime::FileBackendPreference::Native, Runtime::FileBackendPreference::Fallback})
+        for (auto preference: NGIN::Benchmarks::FileBackendPreferences())
         {
             const char*               name = preference == Runtime::FileBackendPreference::Native ? "native" : "fallback";
             const auto                cold = Clock::now();

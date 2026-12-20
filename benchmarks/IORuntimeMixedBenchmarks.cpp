@@ -1,3 +1,4 @@
+#include "IORuntimeFileBackends.hpp"
 #include <NGIN/Async/TaskScope.hpp>
 #include <NGIN/Execution/ThreadPoolScheduler.hpp>
 #include <NGIN/IO/LocalFileSystem.hpp>
@@ -224,7 +225,7 @@ int main()
         std::cout << "Mixed runtime workload: four 64-byte UDP exchanges, independent 64-KiB file read/write, two yield loops; runtime timer root\n";
         TemporaryFile temporary;
         temporary.Prepare();
-        for (auto preference: {IO::Runtime::FileBackendPreference::Native, IO::Runtime::FileBackendPreference::Fallback})
+        for (auto preference: NGIN::Benchmarks::FileBackendPreferences())
             for (bool external: {false, true})
                 for (bool mixed: {false, true})
                     Measure(temporary, preference, external, mixed);

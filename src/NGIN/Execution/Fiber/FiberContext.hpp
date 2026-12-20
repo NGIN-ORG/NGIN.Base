@@ -36,6 +36,7 @@ namespace NGIN::Execution::detail
         std::uint64_t x30 {0};
         std::uint32_t fpcr {0};
         std::uint32_t fpsr {0};
+        std::uint64_t d8ToD15[8] {};
 #else
 #error "FiberContext is not implemented for this architecture."
 #endif

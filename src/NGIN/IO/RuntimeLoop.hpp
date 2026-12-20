@@ -6,9 +6,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <expected>
 #include <memory>
 #include <optional>
+#include <thread>
 
 namespace NGIN::IO::detail
 {
@@ -82,7 +84,9 @@ namespace NGIN::IO::detail
         // Fixed ownership, nonreentrant. PollOnce never blocks and reports ready
         // backlog. Run waits without polling until stop and complete drainage.
         bool  PollOnce();
-        void  Run(NGIN::Execution::WorkItem entered = {});
+        void  Run();
+        // The runner owns failure until it joins the returned thread.
+        [[nodiscard]] std::thread StartRunner(std::exception_ptr& failure);
         void  RequestStop() noexcept;
         void  Shutdown();
         [[nodiscard]] bool ShutdownUntil(NGIN::Time::TimePoint deadline);

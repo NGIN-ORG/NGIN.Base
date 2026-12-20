@@ -502,12 +502,34 @@ namespace NGIN::IO::detail
         return m_impl->HasReady();
     }
 
-    void RuntimeLoop::Run(NGIN::Execution::WorkItem entered)
+    void RuntimeLoop::Run()
     {
         Impl::DriveGuard driving(*m_impl, true);
-        if (!entered.IsEmpty())
-            entered.Invoke();
         m_impl->Drive();
+    }
+
+    std::thread RuntimeLoop::StartRunner(std::exception_ptr& failure)
+    {
+        // DriveGuard takes the same lock on entry. Publish the new thread's
+        // ownership before it can enter Run or another caller can drive the loop.
+        std::lock_guard lock(m_impl->mutex);
+        if (m_impl->owner != std::thread::id {})
+            throw std::logic_error("Runtime already has a fixed driving thread");
+
+        std::thread thread([this, &failure] {
+            try
+            {
+                Run();
+            } catch (...)
+            {
+                failure = std::current_exception();
+            }
+        });
+        // Thread creation can throw. Commit only after it succeeds so immediate
+        // Shutdown can wait for this driver even before its first time slice.
+        m_impl->owner     = thread.get_id();
+        m_impl->committed = true;
+        return thread;
     }
 
     void RuntimeLoop::RequestStop() noexcept

@@ -30,6 +30,5 @@ namespace NGIN::IO::detail
         static NGIN_IORUNTIME_API RuntimeLoop& Loop(Runtime& runtime) noexcept;
         static NGIN_IORUNTIME_API std::expected<NGIN::Execution::CompletionReservation, NGIN::Execution::ScheduleError>
         ReserveOperation(Runtime& runtime, NGIN::Execution::WorkItem completion) noexcept;
-        static NGIN_IORUNTIME_API void Run(Runtime& runtime, NGIN::Execution::WorkItem entered);
     };
 }// namespace NGIN::IO::detail

@@ -8,7 +8,7 @@
 namespace NGIN::Execution::detail
 {
 #if defined(__aarch64__)
-    static_assert(sizeof(FiberContext) == 120);
+    static_assert(sizeof(FiberContext) == 184);
     static_assert(offsetof(FiberContext, sp) == 0);
     static_assert(offsetof(FiberContext, pc) == 8);
     static_assert(offsetof(FiberContext, x19) == 16);
@@ -25,6 +25,7 @@ namespace NGIN::Execution::detail
     static_assert(offsetof(FiberContext, x30) == 104);
     static_assert(offsetof(FiberContext, fpcr) == 112);
     static_assert(offsetof(FiberContext, fpsr) == 116);
+    static_assert(offsetof(FiberContext, d8ToD15) == 120);
 #endif
 }// namespace NGIN::Execution::detail
 
@@ -52,6 +53,11 @@ NGIN_FiberContextSwitch:
     mrs x12, fpsr
     str w11, [x0, #112]
     str w12, [x0, #116]
+    // AAPCS64 preserves the low 64 bits of v8-v15 across a call.
+    stp d8,  d9,  [x0, #120]
+    stp d10, d11, [x0, #136]
+    stp d12, d13, [x0, #152]
+    stp d14, d15, [x0, #168]
 
     // Restore target context
     ldr x9, [x1, #0]
@@ -60,6 +66,10 @@ NGIN_FiberContextSwitch:
     ldr w12, [x1, #116]
     msr fpcr, x11
     msr fpsr, x12
+    ldp d8,  d9,  [x1, #120]
+    ldp d10, d11, [x1, #136]
+    ldp d12, d13, [x1, #152]
+    ldp d14, d15, [x1, #168]
 
     ldp x19, x20, [x1, #16]
     ldp x21, x22, [x1, #32]

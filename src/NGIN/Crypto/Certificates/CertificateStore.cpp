@@ -407,7 +407,10 @@ namespace NGIN::Crypto::Certificates
                     continue;
                 }
 
-                auto* data = SecCertificateCopyData(reinterpret_cast<SecCertificateRef>(value));
+                // CFArray returns const void*. Security accepts a non-const opaque
+                // handle even for this read-only copy of a checked certificate.
+                auto* certificate = static_cast<SecCertificateRef>(const_cast<void*>(value));
+                auto* data        = SecCertificateCopyData(certificate);
                 if (data == nullptr)
                 {
                     ++skipped;

@@ -50,6 +50,13 @@ function(ngin_base_configure_component_target target_name component linkage)
       PRIVATE NGIN_${component_upper}_SHARED_BUILD
     )
     if(NOT WIN32)
+      # A consumer's RUNPATH covers only its direct dependencies. Each
+      # installed component must also locate its own siblings after relocation.
+      if(APPLE)
+        set_property(TARGET ${target_name} APPEND PROPERTY INSTALL_RPATH "@loader_path")
+      elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set_property(TARGET ${target_name} APPEND PROPERTY INSTALL_RPATH "$ORIGIN")
+      endif()
       set_target_properties(${target_name} PROPERTIES
         SOVERSION ${PROJECT_VERSION_MAJOR}
         VERSION ${PROJECT_VERSION}
