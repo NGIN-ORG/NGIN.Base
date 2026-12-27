@@ -22,9 +22,11 @@ namespace NGIN::Math
     {
         NegativeOneToOne,
         ZeroToOne,
+        OneToZero,///< Reversed depth in the [0, 1] clip range.
     };
 
     /// @brief Creates a perspective matrix for column-vector transforms.
+    /// @pre 0 < nearPlane < farPlane. Positive infinity removes the far clip plane.
     template<std::floating_point T>
     [[nodiscard]] Matrix4<T> Perspective(
             T              verticalFieldOfViewRadians,
@@ -45,38 +47,32 @@ namespace NGIN::Math
         result(0, 0) = focalLength / aspectRatio;
         result(1, 1) = focalLength;
 
-        if (handedness == Handedness::Right)
+        const T direction = handedness == Handedness::Right ? T {-1} : T {1};
+        result(3, 2)      = direction;
+        // near / (far - near) tends to zero at infinity. Computing the
+        // reverse mapping directly also avoids cancellation for distant points.
+        const T ratio = nearPlane / (farPlane - nearPlane);
+        const T scale = T {1} + ratio;
+        if (depthRange == ClipDepthRange::OneToZero)
         {
-            result(3, 2) = T {-1};
-            if (depthRange == ClipDepthRange::ZeroToOne)
-            {
-                result(2, 2) = farPlane / (nearPlane - farPlane);
-                result(2, 3) = farPlane * nearPlane / (nearPlane - farPlane);
-            }
-            else
-            {
-                result(2, 2) = (farPlane + nearPlane) / (nearPlane - farPlane);
-                result(2, 3) = T {2} * farPlane * nearPlane / (nearPlane - farPlane);
-            }
+            result(2, 2) = -direction * ratio;
+            result(2, 3) = nearPlane * scale;
+        }
+        else if (depthRange == ClipDepthRange::ZeroToOne)
+        {
+            result(2, 2) = direction * scale;
+            result(2, 3) = -nearPlane * scale;
         }
         else
         {
-            result(3, 2) = T {1};
-            if (depthRange == ClipDepthRange::ZeroToOne)
-            {
-                result(2, 2) = farPlane / (farPlane - nearPlane);
-                result(2, 3) = -farPlane * nearPlane / (farPlane - nearPlane);
-            }
-            else
-            {
-                result(2, 2) = (farPlane + nearPlane) / (farPlane - nearPlane);
-                result(2, 3) = -T {2} * farPlane * nearPlane / (farPlane - nearPlane);
-            }
+            result(2, 2) = direction * (T {1} + T {2} * ratio);
+            result(2, 3) = -T {2} * nearPlane * scale;
         }
         return result;
     }
 
     /// @brief Creates an orthographic matrix for column-vector transforms.
+    /// @pre Both depth planes must be finite and distinct.
     template<std::floating_point T>
     [[nodiscard]] constexpr Matrix4<T> Orthographic(
             T              left,
@@ -90,6 +86,7 @@ namespace NGIN::Math
     {
         assert(right != left);
         assert(top != bottom);
+        assert(std::isfinite(nearPlane) && std::isfinite(farPlane));
         assert(farPlane != nearPlane);
 
         Matrix4<T> result = Matrix4<T>::Identity();
@@ -99,7 +96,12 @@ namespace NGIN::Math
         result(1, 3)      = -(top + bottom) / (top - bottom);
 
         const T direction = handedness == Handedness::Right ? T {-1} : T {1};
-        if (depthRange == ClipDepthRange::ZeroToOne)
+        if (depthRange == ClipDepthRange::OneToZero)
+        {
+            result(2, 2) = -direction / (farPlane - nearPlane);
+            result(2, 3) = farPlane / (farPlane - nearPlane);
+        }
+        else if (depthRange == ClipDepthRange::ZeroToOne)
         {
             result(2, 2) = direction / (farPlane - nearPlane);
             result(2, 3) = -nearPlane / (farPlane - nearPlane);

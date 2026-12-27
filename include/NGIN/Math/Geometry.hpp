@@ -3,6 +3,7 @@
 /// @file Geometry.hpp
 /// @brief Allocation-free geometric primitives and frustum tests.
 
+#include <NGIN/Math/AffineMatrix.hpp>
 #include <NGIN/Math/Projection.hpp>
 
 #include <algorithm>
@@ -12,6 +13,7 @@
 #include <cstddef>
 #include <limits>
 #include <optional>
+#include <utility>
 
 namespace NGIN::Math
 {
@@ -82,12 +84,14 @@ namespace NGIN::Math
     template<std::floating_point T>
     [[nodiscard]] std::optional<Plane<T>> TryNormalize(const Plane<T>& plane, T tolerance = T {0})
     {
-        const T lengthSquared     = LengthSquared(plane.Normal());
-        const T absoluteTolerance = std::abs(tolerance);
-        if (lengthSquared <= absoluteTolerance * absoluteTolerance)
+        const auto& normal = plane.Normal();
+        const T     length = std::hypot(normal.X(), normal.Y(), normal.Z());
+        if (!std::isfinite(length) || length <= std::abs(tolerance))
             return std::nullopt;
-        const T length = std::sqrt(lengthSquared);
-        return Plane<T> {plane.Normal() / length, plane.Distance() / length};
+        const T distance = plane.Distance() / length;
+        if (!std::isfinite(distance))
+            return std::nullopt;
+        return Plane<T> {normal / length, distance};
     }
 
     template<std::floating_point T>
@@ -190,6 +194,29 @@ namespace NGIN::Math
         Vector<T, Dimension> m_minimum;
         Vector<T, Dimension> m_maximum;
     };
+
+    /// @brief Returns the axis-aligned bounds of an affine image, including reflection and shear.
+    /// @details Empty input remains empty. Each matrix coefficient selects an interval endpoint independently.
+    template<std::floating_point T>
+    [[nodiscard]] constexpr AABB<T, 3> TransformBounds(const AffineMatrix3<T>& matrix, const AABB<T, 3>& bounds)
+    {
+        if (bounds.IsEmpty())
+            return {};
+        Vector3<T> minimum, maximum;
+        for (std::size_t row = 0; row < 3; ++row)
+        {
+            for (std::size_t column = 0; column < 3; ++column)
+            {
+                const T a = matrix(row, column) * bounds.Minimum()[column];
+                const T b = matrix(row, column) * bounds.Maximum()[column];
+                minimum[row] += std::min(a, b);
+                maximum[row] += std::max(a, b);
+            }
+            minimum[row] += matrix(row, 3);
+            maximum[row] += matrix(row, 3);
+        }
+        return {minimum, maximum};
+    }
 
     template<std::floating_point T, std::size_t Dimension>
     class Sphere
@@ -317,6 +344,12 @@ namespace NGIN::Math
 
         [[nodiscard]] constexpr const PlaneArray& Planes() const noexcept { return m_planes; }
 
+        /// @brief An infinite projection leaves a constant, always satisfied inequality in the far slot.
+        [[nodiscard]] constexpr bool HasFarPlane() const noexcept
+        {
+            return (*this)[FrustumPlane::Far].Normal() != Vector3<T> {};
+        }
+
         [[nodiscard]] constexpr bool Contains(const Vector3<T>& point) const
         {
             for (const Plane<T>& plane: m_planes)
@@ -353,6 +386,8 @@ namespace NGIN::Math
     };
 
     /// @brief Extracts normalized inward-facing planes from a column-vector view-projection matrix.
+    /// @details An infinite far plane has a zero normal and positive distance. All other
+    /// degenerate or non-finite planes fail extraction. Only normalize active planes.
     template<std::floating_point T>
     [[nodiscard]] std::optional<Frustum<T>> TryExtractFrustum(
             const Matrix4<T>& viewProjection,
@@ -375,14 +410,20 @@ namespace NGIN::Math
                 rowPlane(3, T {1}, 0, T {-1}),
                 rowPlane(3, T {1}, 1, T {1}),
                 rowPlane(3, T {1}, 1, T {-1}),
-                depthRange == ClipDepthRange::ZeroToOne
-                        ? rowPlane(2, T {1}, 2, T {0})
-                        : rowPlane(3, T {1}, 2, T {1}),
+                depthRange == ClipDepthRange::NegativeOneToOne
+                        ? rowPlane(3, T {1}, 2, T {1})
+                        : rowPlane(2, T {1}, 2, T {0}),
                 rowPlane(3, T {1}, 2, T {-1}),
         };
 
+        Plane<T>& farPlane = planes[static_cast<std::size_t>(FrustumPlane::Far)];
+        if (depthRange == ClipDepthRange::OneToZero)
+            std::swap(planes[static_cast<std::size_t>(FrustumPlane::Near)], farPlane);
+
         for (Plane<T>& plane: planes)
         {
+            if (&plane == &farPlane && plane.Normal() == Vector3<T> {} && std::isfinite(plane.Distance()) && plane.Distance() > T {0})
+                continue;
             const std::optional<Plane<T>> normalized = TryNormalize(plane, tolerance);
             if (!normalized)
                 return std::nullopt;

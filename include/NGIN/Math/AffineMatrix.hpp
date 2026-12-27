@@ -107,6 +107,14 @@ namespace NGIN::Math
         Matrix<T, 3, 4> m_matrix;
     };
 
+    /// @brief Changes the output origin before converting an affine transform to the requested precision.
+    /// @details The subtraction uses the source precision so a large shared offset cancels before narrowing.
+    template<std::floating_point Output, std::floating_point T>
+    [[nodiscard]] constexpr AffineMatrix3<Output> RelativeToOrigin(const AffineMatrix3<T>& matrix, const Vector3<T>& origin)
+    {
+        return {Matrix3<Output> {matrix.Linear()}, Vector3<Output> {matrix.Translation() - origin}};
+    }
+
     /// @brief Transforms a point, including translation.
     template<std::floating_point T>
     [[nodiscard]] constexpr Vector3<T> TransformPoint(const AffineMatrix3<T>& matrix, const Vector3<T>& point)

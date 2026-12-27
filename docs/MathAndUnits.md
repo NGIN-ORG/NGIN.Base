@@ -47,6 +47,45 @@ supported. Row-vector transforms naturally match the storage order, while
 column-vector transforms preserve the conventional mathematical result without
 changing the exposed layout.
 
+## Projection and visibility
+
+[`Perspective` and `Orthographic`](../include/NGIN/Math/Projection.hpp)
+map view-space points to clip space using column vectors. Choose the handedness
+and the depth at the near and far planes explicitly. A right-handed view looks
+along local −Z. For reversed depth use `ClipDepthRange::OneToZero` with
+increasing plane distances. The near plane maps to 1 after the divide by W.
+With a finite far plane the far depth is 0. For an infinite perspective view
+depth is the near distance divided by forward distance. Orthographic views
+require two finite planes.
+
+```cpp
+#include <NGIN/Math/Geometry.hpp>
+#include <limits>
+
+using namespace NGIN::Math;
+constexpr auto depth = ClipDepthRange::OneToZero;
+const Matrix4F projection = Perspective(1.0F, 16.0F / 9.0F, 0.1F,
+        std::numeric_limits<float>::infinity(), Handedness::Right, depth);
+const auto frustum = TryExtractFrustum(projection, depth);
+const bool inside = frustum && frustum->Contains(Vector3F {0, 0, -5});
+```
+
+Use the same depth convention for construction and extraction. With an
+infinite view `HasFarPlane()` returns false. The six-element `Planes()` array
+keeps a zero normal and positive constant in the far slot, so point, sphere
+and box tests always pass that inequality. Skip that slot when a unit normal
+is required. Other degenerate planes, non-finite coefficients and normals
+within the caller's tolerance fail extraction. Leave tolerance at zero to
+preserve very distant finite planes.
+
+For large translations, `RelativeToOrigin<float>(world, origin)` subtracts a
+`Vector3D` origin from an `AffineMatrix3D` translation in double precision
+before converting the affine matrix to floats. Use `TransformBounds(matrix, box)`
+to enclose the transformed box under rotation, non-uniform scale, reflection
+or shear. The function also preserves empty boxes. The
+[linear algebra benchmark](../benchmarks/LinearAlgebraBenchmarks.cpp)
+compares this interval calculation with transforming all eight corners.
+
 ## Linear algebra performance
 
 `LinearAlgebraBenchmarks` compares representative vector and 4x4 matrix

@@ -6,6 +6,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <limits>
 #include <numbers>
 
 using namespace NGIN::Math;
@@ -45,6 +46,30 @@ TEST_CASE("Math perspective matrices map explicit handedness and clip depth", "[
                 ClipDepthRange::NegativeOneToOne);
         CHECK(ProjectDepth(negativeOneToOne, direction * nearPlane) == Catch::Approx(-1.0).margin(1e-12));
         CHECK(ProjectDepth(negativeOneToOne, direction * farPlane) == Catch::Approx(1.0).margin(1e-12));
+    }
+}
+
+TEST_CASE("Math reversed projection maps near to one and far to zero", "[Math][Projection]")
+{
+    constexpr double nearPlane = 0.125;
+    constexpr double farPlane  = 4096.0;
+    constexpr auto   depth     = ClipDepthRange::OneToZero;
+    for (const Handedness handedness: {Handedness::Right, Handedness::Left})
+    {
+        const double   direction    = handedness == Handedness::Right ? -1.0 : 1.0;
+        const Matrix4D perspective  = Perspective(std::numbers::pi / 3.0, 1.5, nearPlane, farPlane, handedness, depth);
+        const Matrix4D orthographic = Orthographic(-2.0, 3.0, -1.0, 2.0, nearPlane, farPlane, handedness, depth);
+        for (const auto& projection: {perspective, orthographic})
+        {
+            CHECK(ProjectDepth(projection, direction * nearPlane) == Catch::Approx(1.0));
+            CHECK(ProjectDepth(projection, direction * farPlane) == Catch::Approx(0.0).margin(1e-12));
+            CHECK(ProjectDepth(projection, direction * nearPlane * 0.5) > 1.0);
+            CHECK(ProjectDepth(projection, direction * farPlane * 2.0) < 0.0);
+        }
+        const Matrix4D infinite = Perspective(std::numbers::pi / 3.0, 1.5, nearPlane, std::numeric_limits<double>::infinity(), handedness, depth);
+        CHECK(ProjectDepth(infinite, direction * nearPlane) == 1.0);
+        CHECK(ProjectDepth(infinite, direction * 2.0) == 0.0625);
+        CHECK(ProjectDepth(infinite, direction * 1e20) == Catch::Approx(nearPlane / 1e20));
     }
 }
 

@@ -1,5 +1,6 @@
 #include <NGIN/Benchmark.hpp>
 #include <NGIN/Math/AffineMatrix.hpp>
+#include <NGIN/Math/Geometry.hpp>
 #include <NGIN/Math/Matrix.hpp>
 
 #ifndef NGIN_BENCH_HAS_GLM
@@ -23,6 +24,7 @@ using NGIN::Benchmark;
 using NGIN::BenchmarkConfig;
 using NGIN::BenchmarkContext;
 using NGIN::BenchmarkResult;
+using NGIN::Math::AABB3F;
 using NGIN::Math::AffineMatrix3F;
 using NGIN::Math::Cross;
 using NGIN::Math::Dot;
@@ -52,6 +54,7 @@ namespace
 
     struct NginData
     {
+        std::vector<AABB3F>   boundsOutput  = std::vector<AABB3F>(MATRIX_COUNT);
         std::vector<Vector3F> vector3Left   = std::vector<Vector3F>(VECTOR_COUNT);
         std::vector<Vector3F> vector3Right  = std::vector<Vector3F>(VECTOR_COUNT);
         std::vector<Vector3F> vector3Output = std::vector<Vector3F>(VECTOR_COUNT);
@@ -195,6 +198,32 @@ namespace
         context.clobberMemory();
     }
 
+    [[nodiscard]] AABB3F TransformCorners(const AffineMatrix3F& matrix, const AABB3F& bounds)
+    {
+        AABB3F result;
+        for (const float x: {bounds.Minimum().X(), bounds.Maximum().X()})
+            for (const float y: {bounds.Minimum().Y(), bounds.Maximum().Y()})
+                for (const float z: {bounds.Minimum().Z(), bounds.Maximum().Z()})
+                    result.Expand(TransformPoint(matrix, Vector3F {x, y, z}));
+        return result;
+    }
+
+    template<auto Transform>
+    void RegisterBoundsBenchmark(NginData& data, const char* name)
+    {
+        Benchmark::Register(
+                BENCHMARK_CONFIG,
+                [&data](BenchmarkContext& context) {
+                    const AABB3F box {Vector3F {-1, -2, -1}, Vector3F {3, 1, 2}};
+                    context.start();
+                    for (std::size_t index = 0; index < MATRIX_COUNT; ++index)
+                        data.boundsOutput[index] = Transform(ToAffineMatrix3(data.matrixLeft[index]), box);
+                    ObserveOutput(context, data.boundsOutput);
+                    context.stop();
+                },
+                name);
+    }
+
     void RegisterNginBenchmarks(NginData& data)
     {
         Benchmark::Register(
@@ -307,6 +336,9 @@ namespace
                     context.stop();
                 },
                 "NGIN/Affine3x4/TransformPointBatch");
+
+        RegisterBoundsBenchmark<NGIN::Math::TransformBounds<float>>(data, "NGIN/Affine3x4/TransformBounds");
+        RegisterBoundsBenchmark<TransformCorners>(data, "NGIN/Affine3x4/TransformCorners");
 
         Benchmark::Register(
                 BENCHMARK_CONFIG,
@@ -561,6 +593,8 @@ int main()
             "GLM/Matrix4/TransformVectorBatch",
             "NGIN/Affine3x4/TransformPointBatch",
             "GLM/Matrix4/TransformPointBatch",
+            "NGIN/Affine3x4/TransformBounds",
+            "NGIN/Affine3x4/TransformCorners",
             "NGIN/Vector4/MultiplyMatrix4",
             "GLM/Vector4/MultiplyMatrix4",
             "NGIN/Matrix4/MultiplyMatrix4",
