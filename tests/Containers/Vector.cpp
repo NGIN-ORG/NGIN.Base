@@ -121,6 +121,26 @@ TEST_CASE("Vector default construction", "[Containers][Vector]")
     CHECK(vec.Capacity() == 0U);
 }
 
+TEST_CASE("Vector copy assignment preserves nested storage when capacity grows", "[Containers][Vector]")
+{
+    Vector<Vector<int>> source;
+    Vector<int>         row;
+    row.PushBack(42);
+    source.PushBack(row);
+    Vector<Vector<int>> destination;
+    destination = source;
+    REQUIRE(source[0].Size() == 1);
+    REQUIRE(destination[0].Size() == 1);
+    destination[0][0] = 17;
+    REQUIRE(source[0][0] == 42);
+    source.PushBack(Vector<int> {});
+    destination = source;
+    REQUIRE(destination.Size() == 2);
+    REQUIRE(destination[1].Size() == 0);
+    REQUIRE(destination[0][0] == 42);
+    REQUIRE(source[0].Size() == 1);
+}
+
 TEST_CASE("Vector reserves capacity at construction", "[Containers][Vector]")
 {
     Vector<int> vec(10);

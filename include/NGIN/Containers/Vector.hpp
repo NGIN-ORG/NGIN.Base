@@ -660,7 +660,9 @@ namespace NGIN::Containers
                 T*                                           newData = AllocateStorage(other.m_size);
                 NGIN::Memory::detail::AllocationGuard<Alloc> allocationGuard {
                         m_alloc, newData, StorageBytes(other.m_size), alignof(T)};
-                ConstructElements(newData, other.m_data, other.m_size);
+                // A const Vector still stores a mutable pointer. Pass const elements
+                // so ConstructElements copies instead of relocating the source.
+                ConstructElements(newData, static_cast<const T*>(other.m_data), other.m_size);
 
                 ReleaseStorage();
                 m_data     = newData;
